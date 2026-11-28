@@ -150,20 +150,29 @@ public override async ValueTask<object> InvokeAsync(CompositionRequestFilterCont
 {
     // before the handlers
     var viewModel = await next(context);
-    // after the handlers
+    // after the handlers: the view model is what next returned
     return viewModel;
 }
 
 // 6.0.0
 public override async ValueTask InvokeAsync(CompositionRequestFilterContext context, CompositionRequestFilterDelegate next)
 {
-    // before the handler
+    // the view model comes from the request, as in composition handlers
+    var vm = context.HttpContext.Request.GetComposedResponseModel();
+
+    // before the handler: e.g., set defaults
+    vm.Currency = "EUR";
+
     await next(context);
-    // after the handler
+
+    // after the handler: read or change what it composed
+    vm.FormattedPrice = $"{vm.Price:0.00} {vm.Currency}";
 }
 ```
 
-Logic for the whole request belongs in an endpoint filter now. Composition filters are for what concerns their handler: the [composition filters docs](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/master/docs/composition-filters.md#accessing-the-view-model-and-the-action-result) show how to set defaults on the view model before the handler runs, read or change what it composed, and reject an invalid request on its behalf with an action result.
+In 5.x, the view model was what `next` returned. In 6.0, a filter gets it from the request, like its handler does. The view model is shared by all the handlers of the request, and handlers and their filters run concurrently, so a filter should only touch what its handler owns.
+
+Logic for the whole request belongs in an endpoint filter now. Composition filters are for what concerns their handler: the [composition filters docs](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/master/docs/composition-filters.md#accessing-the-view-model-and-the-action-result) also show how to reject an invalid request on the handler's behalf with an action result.
 
 ## Registering components without assembly scanning
 
