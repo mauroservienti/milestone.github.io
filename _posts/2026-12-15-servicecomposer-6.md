@@ -80,7 +80,7 @@ The handler writes through `dynamic`, so the controller's model must support dyn
 What if the action doesn't return a model? It depends on what it returns:
 
 - **An error**, i.e. a 4xx or 5xx status code, `Forbid()`, or `Challenge()`: the handlers don't run. When the controller rejects the request, handlers with side effects, like sending a command, shouldn't run either.
-- **A result with no room for a model**, e.g. a redirect or a plain `Ok()`: the handlers run, as in 5.x, but the response is the controller's, and whatever the handlers composed is thrown away. Why run them at all, then? Because handlers don't only compose. A form posting to an action that redirects, the POST-redirect-GET pattern, is a common example: the `POST` handlers composing over that action are the ones sending commands to the back end. Skip them, and nothing happens. ([#1218](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/issues/1218))
+- **A result with no room for a model**, e.g. a redirect or a plain `Ok()`: the handlers run, as in 5.x, but the response is the controller's, and whatever the handlers composed is thrown away. Why run them at all, then? Because handlers don't only compose. A form posting to an action that redirects, the POST-redirect-GET pattern, is a common example: the `POST` handlers (de)composing over that action are the ones sending commands to the back end. Skip them, and nothing happens. ([#1218](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/issues/1218))
 
 Should handlers also run over error results, as an opt-in? [#1221](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/issues/1221) tracks the interest: if you have a use case, comment there.
 
