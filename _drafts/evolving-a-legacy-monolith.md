@@ -177,7 +177,9 @@ There's no free lunch, though:
 - **Timeouts are ambiguous.** If the reply doesn't arrive in time, the shipment might still be scheduled a moment later. The page can't say "something went wrong"; at most, it can say "your order is confirmed, we'll email you the shipping details". Which, by the way, is the first taste of the asynchronous UI we're postponing.
 - **It's still a synchronous call between services.** If Shipping is down, placing orders fails. That's the kind of coupling we want to get rid of.
 
-<!-- TODO: decide how to deal with the gap between the commit and the request: accept it, reconcile, or something else -->
+The first cost is the sneakiest, so let's close the gap. The simplest option is to accept it and reconcile: a scheduled job in the monolith looks for orders older than a few minutes without a shipment, and sends `ScheduleShipment` for them. It's boring code, and boring is good. There's a catch: a slow reply and the job can overlap, so Shipping might receive the same request twice. Its handler must be [idempotent](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html), for example by doing nothing if the order already has a shipment.
+
+There's an alternative that removes the gap altogether, as long as Shipping writes to the monolith's database, which, as we'll see in a moment, it does for now. The controller sends `ScheduleShipment` in the order transaction, using `UseCustomSqlTransaction` as in step one, and after the commit it checks the shipments table until the shipment appears or a timeout expires. No callbacks, no gap, at the cost of polling the database while the customer waits.
 
 Callbacks are a bridge, not a destination. They let us carve out Shipping's logic and data first, and deal with the user experience later, one change at a time.
 
