@@ -88,6 +88,8 @@ The handler above is the optimistic version. In real life, the adapter rarely ge
 
 It gets worse. The handler runs outside the transaction that inserted the row. By the time the adapter reads the source data, the monolith might have already changed it: the order might have been edited, or even deleted. The adapter sees the current state of the database, not the state that fired the trigger. Whatever the adapter needs to know for sure must travel in the message, and a trigger can only put in the message what's in the row.
 
+There are ways to mitigate it. The trigger runs inside the transaction, so it can do the joins itself and put everything the adapter needs in the message. Or, with SQL Server [Change Data Capture](https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server), the adapter reads the changes from the transaction log, with the values they had when the transaction committed, grouped by transaction. Both fix the stale data. Neither tells the adapter why the data changed.
+
 Triggers are a starting point, not a design. Business logic hidden in triggers is hard to find, hard to test, and easy to forget. And not every business event maps to a single row change: an order that's placed and an order that's edited might both look like an update to the same table. Use step zero to get going, and move to step one as soon as touching the code becomes an option.
 
 ## Step one: the monolith learns to talk
