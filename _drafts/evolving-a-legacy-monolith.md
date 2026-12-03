@@ -41,6 +41,51 @@ There's a second, less obvious benefit. Since queues are tables, sending a messa
 
 That's exactly what a monolith needs to start publishing events without introducing inconsistencies.
 
+## Step zero: the database talks for the monolith
+
+Sometimes even step one is too much. The monolith's code might be too fragile to touch, nobody might know how to build it anymore, or most of its logic might live in stored procedures. What then?
+
+If sending a message is an insert, the monolith doesn't have to send it. The database can. A trigger on the orders table can insert a message into a queue every time a new order is stored, like the following:
+
+```sql
+create trigger OrderStoredTrigger
+  on Orders
+  after insert
+as
+begin
+  set nocount on;
+
+  insert into [messaging].[Store.Adapter] (Id, Recoverable, Headers, Body)
+  select convert(uniqueidentifier, hashbytes('MD5', convert(varchar(255), i.Id))),
+    'true',
+    '{"NServiceBus.EnclosedMessageTypes":"Store.Messages.OrderStored"}',
+    convert(varbinary(max), '{"OrderId":' + convert(varchar(255), i.Id) + '}')
+  from inserted i
+end
+```
+
+<!-- TODO: verify the headers and body format against the current transport and serializer -->
+
+The trigger runs inside the transaction that stores the order. If the transaction rolls back, the message is gone too. The message ID is derived from the order ID, so that the same order always produces the same message ID. NServiceBus needs it to retry and deduplicate safely. The [SQL Server native integration sample](https://docs.particular.net/samples/sqltransport/native-integration/) shows the whole setup, including sending from T-SQL and from plain ADO.NET.
+
+Not a single line of the monolith changed.
+
+There's a catch, though. The trigger knows that a row was inserted. It doesn't know why. `OrderStored` describes a database change, not a business event. That's why the trigger doesn't send it to Shipping. It sends it to a small adapter endpoint that translates it into a proper `OrderPlaced` event:
+
+```csharp
+class TranslateOrderStored : IHandleMessages<OrderStored>
+{
+    public Task Handle(OrderStored message, IMessageHandlerContext context)
+    {
+        return context.Publish(new OrderPlaced(message.OrderId));
+    }
+}
+```
+
+The adapter is the only component that knows about the legacy table. Subscribers only know about `OrderPlaced`. When the monolith eventually publishes `OrderPlaced` on its own, the trigger and the adapter go away, and subscribers won't notice.
+
+Triggers are a starting point, not a design. Business logic hidden in triggers is hard to find, hard to test, and easy to forget. And not every business event maps to a single row change: an order that's placed and an order that's edited might both look like an update to the same table. Use step zero to get going, and move to step one as soon as touching the code becomes an option.
+
 ## Step one: the monolith learns to talk
 
 Let's use an example. An online store is a classic ASP.NET monolith. When a customer places an order, a controller action stores the order and schedules the shipment, in a single database transaction.
@@ -174,7 +219,7 @@ The SQL Server transport is a pragmatic first step, not a destination. Once the 
 
 ## Conclusion
 
-Evolving a monolith toward services doesn't require a big-bang rewrite, nor a new piece of infrastructure on day one. The SQL Server transport turns the database the monolith already has into a message queue. Events are published in the same transaction as business data. New services subscribe, take over one capability at a time, and the monolith stops doing it. ServiceComposer keeps the UI consistent while that happens.
+Evolving a monolith toward services doesn't require a big-bang rewrite, nor a new piece of infrastructure on day one. The SQL Server transport turns the database the monolith already has into a message queue. Messages leave in the same transaction as business data: from a trigger, when the code can't be touched yet, and from the monolith itself, once it can. New services subscribe, take over one capability at a time, and the monolith stops doing it. ServiceComposer keeps the UI consistent while that happens.
 
 The tools make the steps small. They don't decide what to carve. That's still about finding the right boundaries, and owning the data that comes with them.
 
