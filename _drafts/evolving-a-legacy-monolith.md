@@ -7,6 +7,7 @@ header_image: /img/posts/evolving-a-legacy-monolith/header.jpg
 enable_mermaid: true
 related:
 - 2026-11-05-distributed-last.md
+- 2026-12-16-finding-service-boundaries.md
 - 2026-11-17-controllers-to-servicecomposer.md
 - 2019-04-18-the-fine-art-of-dismantling.md
 - 2023-02-07-outbox-what-and-why.md
@@ -214,7 +215,7 @@ flowchart LR
   H --> DB
 </div>
 
-A word on what to carve. It's tempting to carve by entity or by table: the customers table goes to the Customers service, the orders table goes to the Orders service. That's how we end up with services that can't do anything without calling each other. Carve by business capability instead: shipping an order is a capability. The [fine art of dismantling](https://milestone.topics.it/view-model-composition/2019/04/18/the-fine-art-of-dismantling.html) applies to the monolith too.
+A word on what to carve. It's tempting to carve by entity or by table: the customers table goes to the Customers service, the orders table goes to the Orders service. That's how we end up with services that can't do anything without calling each other. Carve by business capability instead: shipping an order is a capability. If you're wondering how to find them, I covered a few techniques in ["Back to Basics: how do we find service boundaries?"](https://milestone.topics.it/2026/12/16/finding-service-boundaries.html). The [fine art of dismantling](https://milestone.topics.it/view-model-composition/2019/04/18/the-fine-art-of-dismantling.html) applies to the monolith too.
 
 ### One database, for now
 
