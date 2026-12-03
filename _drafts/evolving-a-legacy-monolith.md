@@ -21,8 +21,6 @@ tags:
 
 After a talk or a training class, there's always someone telling me that what I showed is overkill. Sometimes it's the opposite: the example is so simple that it doesn't need any of the proposed solutions. They're right. Outside the context of the talk, both remarks are fair.
 
-<!-- TODO: a real anecdote, if there is one, about a specific occurrence of the remark -->
-
 The more fundamental question is whether we should build a distributed system at all, and why. I tried to answer it in ["What I'm sure of is that it's distributed last"](https://milestone.topics.it/2026/11/05/distributed-last.html). This post starts where that one ends: we have a monolith, and we have a reason to distribute it. Now what?
 
 ## Distributed doesn't mean SOA
