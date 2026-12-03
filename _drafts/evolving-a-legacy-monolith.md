@@ -84,6 +84,10 @@ class TranslateOrderStored : IHandleMessages<OrderStored>
 
 The adapter is the only component that knows about the legacy table. Subscribers only know about `OrderPlaced`. When the monolith eventually publishes `OrderPlaced` on its own, the trigger and the adapter go away, and subscribers won't notice.
 
+The handler above is the optimistic version. In real life, the adapter rarely gets away with a one-liner. A row in the orders table doesn't say much on its own. Was the order placed by a customer, or imported by a nightly batch? Is it a new order, or a copy created by an edit? Answering means querying the legacy database, joining tables the adapter doesn't own, and a fair amount of guessing about what really happened.
+
+It gets worse. The handler runs outside the transaction that inserted the row. By the time the adapter reads the source data, the monolith might have already changed it: the order might have been edited, or even deleted. The adapter sees the current state of the database, not the state that fired the trigger. Whatever the adapter needs to know for sure must travel in the message, and a trigger can only put in the message what's in the row.
+
 Triggers are a starting point, not a design. Business logic hidden in triggers is hard to find, hard to test, and easy to forget. And not every business event maps to a single row change: an order that's placed and an order that's edited might both look like an update to the same table. Use step zero to get going, and move to step one as soon as touching the code becomes an option.
 
 ## Step one: the monolith learns to talk
