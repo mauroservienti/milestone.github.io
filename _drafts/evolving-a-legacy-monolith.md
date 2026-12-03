@@ -111,10 +111,8 @@ endpointConfiguration.UseTransport(new SqlServerTransport(connectionString)
     DefaultSchema = "messaging"
 });
 
-builder.UseNServiceBus(endpointConfiguration);
+builder.Services.AddNServiceBusEndpoint(endpointConfiguration);
 ```
-
-<!-- TODO: check the hosting API against the current NServiceBus version -->
 
 Then the existing code path starts publishing an event about what already happens, as follows:
 
