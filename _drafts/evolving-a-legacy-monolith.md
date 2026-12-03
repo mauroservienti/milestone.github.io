@@ -2,7 +2,7 @@
 layout: post
 title: "Evolving a legacy monolith: carving out services with the SQL Server transport and ServiceComposer"
 author: Mauro Servienti
-synopsis: "<!-- TODO: synopsis, ~30 words -->"
+synopsis: "A legacy monolith on SQL Server, a good reason to distribute it, and no appetite for a rewrite. Let's carve out services one small step at a time, with the SQL Server transport, callbacks, and ServiceComposer."
 header_image: /img/posts/evolving-a-legacy-monolith/header.jpg
 enable_mermaid: true
 related:
