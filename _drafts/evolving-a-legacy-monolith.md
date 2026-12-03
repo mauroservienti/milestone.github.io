@@ -214,6 +214,8 @@ flowchart LR
   H --> DB
 </div>
 
+A word on what to carve. It's tempting to carve by entity or by table: the customers table goes to the Customers service, the orders table goes to the Orders service. That's how we end up with services that can't do anything without calling each other. Carve by business capability instead: shipping an order is a capability. The [fine art of dismantling](https://milestone.topics.it/view-model-composition/2019/04/18/the-fine-art-of-dismantling.html) applies to the monolith too.
+
 ### One database, for now
 
 Carved out doesn't mean that Shipping needs its own database. Not yet. Shipping can keep using the monolith's database: the shipments tables are where they've always been, and so are the orders, the customers, and the addresses Shipping needs to read. With all their relationships, foreign keys, and intricacies.
@@ -222,15 +224,13 @@ It sounds like cheating. It's not. It's a matter of doing one thing at a time. M
 
 There's a bonus. If the queues live in the same database, Shipping's handler can share the transport transaction: receiving `OrderPlaced`, storing the shipment, and sending any outgoing message commit or roll back together. Exactly-once processing, still without an outbox or distributed transactions.
 
+That guarantee lasts as long as Shipping's data and the queues share a database. Once Shipping moves to its own, a retried message might find its work already done, and the handler must be idempotent, or use the outbox. I wrote about that at length in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
+
 <!-- TODO: link the docs or sample showing how a handler accesses the transport connection and transaction -->
 
 What matters is being explicit about ownership, even when the tables are shared. The shipments tables belong to Shipping: from now on, only Shipping writes to them. Every query Shipping runs against tables it doesn't own, like orders or customers, is a dependency to remove before Shipping can move to its own database. Write them down. They're the to-do list for the next section.
 
 Better yet, make the list enforceable. Give Shipping its own schema and its own database user, and grant it explicit read access to each table it doesn't own. The grants are the list, and new dependencies can't sneak in unnoticed: a new query against someone else's table fails until someone adds a grant, and adding one is a visible change. The same works in the other direction: if the monolith's user can't write to Shipping's schema, "only Shipping writes to them" is a rule, not a hope.
-
-Messages can be delivered more than once, and the handler must deal with it. I wrote about that at length in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
-
-A word on what to carve. It's tempting to carve by entity or by table: the customers table goes to the Customers service, the orders table goes to the Orders service. That's how we end up with services that can't do anything without calling each other. Carve by business capability instead: shipping an order is a capability. The [fine art of dismantling](https://milestone.topics.it/view-model-composition/2019/04/18/the-fine-art-of-dismantling.html) applies to the monolith too.
 
 ## Who owns the data now?
 
