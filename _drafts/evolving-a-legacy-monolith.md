@@ -168,7 +168,7 @@ public async Task<IActionResult> PlaceOrder(PlaceOrderModel model)
 }
 ```
 
-Shipping handles `ScheduleShipment`, stores the shipment in its own database, and replies with `ShipmentScheduled`. The page looks exactly as before. Users, the UI, and anyone calling the controller action don't notice that the shipment is now scheduled by a different process.
+Shipping handles `ScheduleShipment`, stores the shipment, and replies with `ShipmentScheduled`. The page looks exactly as before. Users, the UI, and anyone calling the controller action don't notice that the shipment is now scheduled by a different process.
 
 To receive replies, the monolith can't be a send-only endpoint anymore. It needs its own queue, [callbacks enabled](https://docs.particular.net/nservicebus/messaging/callbacks#enabling-callbacks), and a [uniquely addressable instance](https://docs.particular.net/nservicebus/messaging/callbacks#message-routing), so that each reply reaches the web server instance that's waiting for it.
 
@@ -197,7 +197,7 @@ class ScheduleShipment(ShipmentsStore shipments) : IHandleMessages<OrderPlaced>
 }
 ```
 
-The Shipping endpoint already owns its data since step two. Now the monolith doesn't wait for it anymore: the controller action stores the order, publishes `OrderPlaced`, and returns. Shipping has been carved out.
+The Shipping endpoint has been scheduling shipments since step two. Now the monolith doesn't wait for it anymore: the controller action stores the order, publishes `OrderPlaced`, and returns. Shipping has been carved out.
 
 > If the UI isn't a concern, for example, because nobody sees the shipment details right after placing the order, step two can be skipped. The `shipments.Schedule` line goes away from the controller action as soon as Shipping reliably schedules shipments on its own.
 
@@ -210,9 +210,21 @@ flowchart LR
     H[ScheduleShipment]
   end
   C -- OrderPlaced --> H
-  C --> MDB[(Store data)]
-  H --> SDB[(Shipping data)]
+  C --> DB[(Store database)]
+  H --> DB
 </div>
+
+### One database, for now
+
+Carved out doesn't mean that Shipping needs its own database. Not yet. Shipping can keep using the monolith's database: the shipments tables are where they've always been, and so are the orders, the customers, and the addresses Shipping needs to read. With all their relationships, foreign keys, and intricacies.
+
+It sounds like cheating. It's not. It's a matter of doing one thing at a time. Moving the logic out of the monolith is one change. Moving the data is another one, and usually the harder one. Doing both at once is how carve-outs turn into rewrites. I made a similar point in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html): everything still runs against the same database, and that's fine.
+
+There's a bonus. If the queues live in the same database, Shipping's handler can share the transport transaction: receiving `OrderPlaced`, storing the shipment, and sending any outgoing message commit or roll back together. Exactly-once processing, still without an outbox or distributed transactions.
+
+<!-- TODO: link the docs or sample showing how a handler accesses the transport connection and transaction -->
+
+What matters is being explicit about ownership, even when the tables are shared. The shipments tables belong to Shipping: from now on, only Shipping writes to them. Every query Shipping runs against tables it doesn't own, like orders or customers, is a dependency to remove before Shipping can move to its own database. Write them down. They're the to-do list for the next section.
 
 Messages can be delivered more than once, and the handler must deal with it. I wrote about that at length in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
@@ -254,7 +266,7 @@ Users never see the seams. That's the point: the back end changes shape one capa
 
 A few things, and they all lead to the same place: a distributed monolith.
 
-- **Sharing the database as an integration point.** Shipping's tables live in the same SQL Server, maybe in the same database. It's tempting to join them from the monolith. Don't. Once someone joins on them, they're no longer Shipping's tables.
+- **Sharing the database as an integration point.** Sharing the database during the transition is fine; turning it into the way services integrate isn't. If the monolith starts joining on Shipping's tables, or new features rely on Shipping reading the orders table, the transitional dependencies become permanent. Once someone joins on them, they're no longer Shipping's tables.
 - **Synchronous calls between services.** If Shipping needs to call the monolith's API to process a message, Shipping isn't autonomous. It goes down when the monolith goes down. Callbacks in step two are the same coupling in the other direction: fine as a deliberate, temporary step, a problem if they become permanent.
 - **Carving by entity.** We already covered that one.
 - **Rich events.** Events that carry more and more data so that subscribers don't have to own it. The address example is a slippery slope.
