@@ -227,7 +227,25 @@ There's another reason to leave the data where it is. Even if we carved out Ship
 
 There's a bonus. If the queues live in the same database, Shipping's handler can share the transport transaction: receiving `OrderPlaced`, storing the shipment, and sending any outgoing message commit or roll back together. Exactly-once processing, still without an outbox or distributed transactions.
 
-One detail: the handler must store the shipment using the connection and transaction NServiceBus is already using, not a new connection of its own. With SQL persistence, `context.SynchronizedStorageSession.SqlPersistenceSession()` exposes both. The [SQL Server transport and SQL persistence sample](https://docs.particular.net/samples/sqltransport-sqlpersistence/#receiver-project-accessing-the-ambient-database-details) shows how, with raw ADO.NET and with a few ORMs.
+One detail: the handler must store the shipment using the connection and transaction NServiceBus is already using, not a new connection of its own. That's what SQL persistence is for. Configured against the same database, it joins the transport transaction:
+
+```csharp
+var endpointConfiguration = new EndpointConfiguration("Shipping");
+endpointConfiguration.UseSerialization<SystemJsonSerializer>();
+endpointConfiguration.UseTransport(new SqlServerTransport(connectionString)
+{
+    DefaultSchema = "messaging",
+    TransportTransactionMode = TransportTransactionMode.SendsAtomicWithReceive
+});
+
+var persistence = endpointConfiguration.UsePersistence<SqlPersistence>();
+persistence.SqlDialect<SqlDialect.MsSqlServer>();
+persistence.ConnectionBuilder(() => new SqlConnection(connectionString));
+
+builder.Services.AddNServiceBusEndpoint(endpointConfiguration);
+```
+
+In a handler, `context.SynchronizedStorageSession.SqlPersistenceSession()` exposes the connection and the transaction. The [SQL Server transport and SQL persistence sample](https://docs.particular.net/samples/sqltransport-sqlpersistence/#receiver-project-accessing-the-ambient-database-details) shows how to use them with raw ADO.NET and with a few ORMs, and the [injecting services sample](https://docs.particular.net/samples/sql-persistence/injecting-services/) shows how to hand them to a class like `ShipmentsStore`.
 
 That guarantee lasts as long as Shipping's data and the queues share a database. Once Shipping moves to its own, a retried message might find its work already done, and the handler must be idempotent, or use the outbox. I wrote about that at length in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
