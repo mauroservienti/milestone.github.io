@@ -172,8 +172,8 @@ To receive replies, the monolith can't be a send-only endpoint anymore. It needs
 
 There's no free lunch, though:
 
-- **The request can't be part of the order transaction.** Shipping wouldn't see the request until the transaction commits, and we'd wait for a reply that can't come. The request is sent after the commit. If the web server crashes in between, the order exists, and the shipment doesn't.
-- **Callbacks live in memory.** They don't survive a restart. If the web server restarts while waiting, the reply arrives, and nobody is there to receive it.
+- **The request can't be part of the order transaction.** Shipping wouldn't see the request until the transaction commits, and we'd wait for a reply that can't come. The request is sent after the commit. If the web server crashes in between, the order exists, and the shipment doesn't. Watch out for ambient transactions too: the SQL Server transport enlists in an open `TransactionScope`. If the controller action runs inside one, the request is held until the scope completes, and we're back to waiting for a reply that can't come until the timeout expires.
+- **Callbacks live in memory.** They don't survive a restart. If the web server restarts while waiting, the reply arrives, and nobody is there to receive it. NServiceBus moves replies with no matching callback to the error queue, unless a [custom recoverability policy](https://docs.particular.net/nservicebus/messaging/callbacks#discarding-reply-messages) discards them.
 - **Timeouts are ambiguous.** If the reply doesn't arrive in time, the shipment might still be scheduled a moment later. The page can't say "something went wrong"; at most, it can say "your order is confirmed, we'll email you the shipping details". Which, by the way, is the first taste of the asynchronous UI we're postponing.
 - **It's still a synchronous call between services.** If Shipping is down, placing orders fails. That's the kind of coupling we want to get rid of.
 
