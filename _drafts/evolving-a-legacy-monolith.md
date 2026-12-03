@@ -90,6 +90,8 @@ It gets worse. The handler runs outside the transaction that inserted the row. B
 
 There are ways to mitigate it. The trigger runs inside the transaction, so it can do the joins itself and put everything the adapter needs in the message. Or, with SQL Server [Change Data Capture](https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server), the adapter reads the changes from the transaction log, with the values they had when the transaction committed, grouped by transaction. Both fix the stale data. Neither tells the adapter why the data changed.
 
+> Getting events out of a system we can't change deserves more than a few paragraphs. Triggers, polling, Change Data Capture, and their trade-offs are the topic of a follow-up article.
+
 Triggers are a starting point, not a design. Business logic hidden in triggers is hard to find, hard to test, and easy to forget. And not every business event maps to a single row change: an order that's placed and an order that's edited might both look like an update to the same table. Use step zero to get going, and move to step one as soon as touching the code becomes an option.
 
 ## Step one: the monolith learns to talk
