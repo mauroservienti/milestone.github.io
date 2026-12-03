@@ -145,9 +145,47 @@ Nobody is listening yet. And that's fine. We can deploy this change on its own, 
 
 > If the monolith uses Entity Framework, the underlying transaction is available through `Database.CurrentTransaction.GetDbTransaction()`.
 
-## Carving out Shipping
+## Step two: carving out, without telling the UI
 
-Now, a new Shipping endpoint subscribes to `OrderPlaced`:
+Before carving anything, there's a hidden assumption to deal with. Today, the customer clicks "Place order", and the confirmation page shows the shipment details: the carrier and the estimated delivery date. The interaction is synchronous. When the page renders, the shipment exists.
+
+Once Shipping reacts to an event, that's no longer true. When the confirmation page renders, Shipping might not have scheduled anything yet. The UI must deal with a "we're working on it" state that didn't exist before. That's a change in the user experience, and the business might not be ready for it. Nor might the UI code, or the other systems that call the same controller action and expect the shipment details in the response.
+
+We can postpone that problem. [NServiceBus callbacks](https://docs.particular.net/nservicebus/messaging/callbacks) were designed for this scenario: introducing messaging behind a synchronous API that can't change yet. The monolith sends a request to Shipping and waits for the reply, as follows:
+
+```csharp
+[HttpPost("orders")]
+public async Task<IActionResult> PlaceOrder(PlaceOrderModel model)
+{
+    // store the order and publish OrderPlaced, as in step one,
+    // without scheduling the shipment
+
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+    var shipment = await messageSession.Request<ShipmentScheduled>(
+        new ScheduleShipment(orderId, model.ShippingAddress), timeout.Token);
+
+    return RedirectToAction("Confirmation", new { orderId, shipment.Carrier, shipment.EstimatedDelivery });
+}
+```
+
+Shipping handles `ScheduleShipment`, stores the shipment in its own database, and replies with `ShipmentScheduled`. The page looks exactly as before. Users, the UI, and anyone calling the controller action don't notice that the shipment is now scheduled by a different process.
+
+To receive replies, the monolith can't be a send-only endpoint anymore. It needs its own queue, [callbacks enabled](https://docs.particular.net/nservicebus/messaging/callbacks#enabling-callbacks), and a [uniquely addressable instance](https://docs.particular.net/nservicebus/messaging/callbacks#message-routing), so that each reply reaches the web server instance that's waiting for it.
+
+There's no free lunch, though:
+
+- **The request can't be part of the order transaction.** Shipping wouldn't see the request until the transaction commits, and we'd wait for a reply that can't come. The request is sent after the commit. If the web server crashes in between, the order exists, and the shipment doesn't.
+- **Callbacks live in memory.** They don't survive a restart. If the web server restarts while waiting, the reply arrives, and nobody is there to receive it.
+- **Timeouts are ambiguous.** If the reply doesn't arrive in time, the shipment might still be scheduled a moment later. The page can't say "something went wrong"; at most, it can say "your order is confirmed, we'll email you the shipping details". Which, by the way, is the first taste of the asynchronous UI we're postponing.
+- **It's still a synchronous call between services.** If Shipping is down, placing orders fails. That's the kind of coupling we want to get rid of.
+
+<!-- TODO: decide how to deal with the gap between the commit and the request: accept it, reconcile, or something else -->
+
+Callbacks are a bridge, not a destination. They let us carve out Shipping's logic and data first, and deal with the user experience later, one change at a time.
+
+## Step three: letting go of the synchronous response
+
+Once the UI is ready to show a pending shipment, and the business is fine with it, the request and the wait go away. Shipping subscribes to `OrderPlaced` instead:
 
 ```csharp
 class ScheduleShipment(ShipmentsStore shipments) : IHandleMessages<OrderPlaced>
@@ -159,7 +197,9 @@ class ScheduleShipment(ShipmentsStore shipments) : IHandleMessages<OrderPlaced>
 }
 ```
 
-The Shipping endpoint owns its data. Once it reliably schedules shipments, the monolith stops doing it: the `shipments.Schedule` line goes away from the controller action. Shipping has been carved out.
+The Shipping endpoint already owns its data since step two. Now the monolith doesn't wait for it anymore: the controller action stores the order, publishes `OrderPlaced`, and returns. Shipping has been carved out.
+
+> If the UI isn't a concern, for example, because nobody sees the shipment details right after placing the order, step two can be skipped. The `shipments.Schedule` line goes away from the controller action as soon as Shipping reliably schedules shipments on its own.
 
 <div class="mermaid">
 flowchart LR
@@ -215,7 +255,7 @@ Users never see the seams. That's the point: the back end changes shape one capa
 A few things, and they all lead to the same place: a distributed monolith.
 
 - **Sharing the database as an integration point.** Shipping's tables live in the same SQL Server, maybe in the same database. It's tempting to join them from the monolith. Don't. Once someone joins on them, they're no longer Shipping's tables.
-- **Synchronous calls between services.** If Shipping needs to call the monolith's API to process a message, Shipping isn't autonomous. It goes down when the monolith goes down.
+- **Synchronous calls between services.** If Shipping needs to call the monolith's API to process a message, Shipping isn't autonomous. It goes down when the monolith goes down. Callbacks in step two are the same coupling in the other direction: fine as a deliberate, temporary step, a problem if they become permanent.
 - **Carving by entity.** We already covered that one.
 - **Rich events.** Events that carry more and more data so that subscribers don't have to own it. The address example is a slippery slope.
 
