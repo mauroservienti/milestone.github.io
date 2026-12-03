@@ -100,7 +100,7 @@ Triggers are a starting point, not a design. Business logic hidden in triggers i
 
 Let's use an example. An online store is a classic ASP.NET monolith. When a customer places an order, a controller action stores the order and schedules the shipment, in a single database transaction.
 
-The business wants to evolve shipping: new carriers, new delivery options, a team dedicated to it. Shipping is our first candidate.
+The business wants to evolve shipping: new carriers, new delivery options, and a team dedicated to it. That team wants to release at its own pace, and waiting for the monolith's quarterly release train is already the bottleneck. That's one of the [good reasons to distribute](https://milestone.topics.it/2026/11/05/distributed-last.html#why-last) I listed in "distributed last". Shipping is our first candidate.
 
 The first step doesn't carve anything. The monolith becomes an NServiceBus endpoint. A send-only one is enough for now, like the following:
 
