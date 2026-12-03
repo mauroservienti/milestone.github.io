@@ -223,13 +223,15 @@ Carved out doesn't mean that Shipping needs its own database. Not yet. Shipping 
 
 It sounds like cheating. It's not. It's a matter of doing one thing at a time. Moving the logic out of the monolith is one change. Moving the data is another one, and usually the harder one. Doing both at once is how carve-outs turn into rewrites. I made a similar point in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html): everything still runs against the same database, and that's fine.
 
+There's another reason to leave the data where it is. Even if we carved out Shipping's logic perfectly, other parts of the monolith rely on the shipments tables being exactly where they are, in exactly that shape. The invoicing code joins them, the customer service screen reads them, a report nobody remembers queries them every night. Move or reshape those tables, and things break, often silently, and often months later. The monolith doesn't only own data Shipping needs; it also depends on data Shipping now owns.
+
 There's a bonus. If the queues live in the same database, Shipping's handler can share the transport transaction: receiving `OrderPlaced`, storing the shipment, and sending any outgoing message commit or roll back together. Exactly-once processing, still without an outbox or distributed transactions.
 
 <!-- TODO: link the docs or sample showing how a handler accesses the transport connection and transaction -->
 
 That guarantee lasts as long as Shipping's data and the queues share a database. Once Shipping moves to its own, a retried message might find its work already done, and the handler must be idempotent, or use the outbox. I wrote about that at length in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
-What matters is being explicit about ownership, even when the tables are shared. The shipments tables belong to Shipping: from now on, only Shipping writes to them. Every query Shipping runs against tables it doesn't own, like orders or customers, is a dependency to remove before Shipping can move to its own database. Write them down. They're the to-do list for the next section.
+What matters is being explicit about ownership, even when the tables are shared. The shipments tables belong to Shipping: from now on, only Shipping writes to them. Every query Shipping runs against tables it doesn't own, like orders or customers, is a dependency to remove before Shipping can move to its own database. So is every query the monolith runs against Shipping's tables. Write them down, in both directions. They're the to-do list for the next section.
 
 Better yet, make the list enforceable. Give Shipping its own schema and its own database user, and grant it explicit read access to each table it doesn't own. The grants are the list, and new dependencies can't sneak in unnoticed: a new query against someone else's table fails until someone adds a grant, and adding one is a visible change. The same works in the other direction: if the monolith's user can't write to Shipping's schema, "only Shipping writes to them" is a rule, not a hope.
 
