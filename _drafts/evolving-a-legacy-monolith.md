@@ -66,8 +66,6 @@ begin
 end
 ```
 
-<!-- TODO: verify the headers and body format against the current transport and serializer -->
-
 The trigger runs inside the transaction that stores the order. If the transaction rolls back, the message is gone too. The message ID is derived from the order ID, so that the same order always produces the same message ID. NServiceBus needs it to retry and deduplicate safely. The [SQL Server native integration sample](https://docs.particular.net/samples/sqltransport/native-integration/) shows the whole setup, including sending from T-SQL and from plain ADO.NET.
 
 Not a single line of the monolith changed.
