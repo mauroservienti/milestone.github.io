@@ -273,15 +273,36 @@ If Shipping owns the address, Shipping should own the part of the checkout form 
 This is where [ServiceComposer](https://github.com/ServiceComposer/ServiceComposer.AspNetCore) helps. With composition over controllers enabled, a route can be served by an existing controller and by composition handlers at the same time:
 
 ```csharp
-builder.Services.AddViewModelComposition(options =>
-{
-    options.EnableCompositionOverControllers();
-});
+builder.Services.AddViewModelComposition();
+builder.Services.AddControllersWithViews();
+
+var app = builder.Build();
+app.MapControllers()
+    .WithCompositionOverControllers();
+app.MapCompositionHandlers();
 ```
 
-The monolith's controller keeps serving the order details page. Shipping's composition handler contributes the shipment status and the address. Route after route, the controller has less to do, until it has nothing left. I described the process step by step in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html).
+The monolith's controller keeps serving the order details page. Shipping's composition handler contributes the shipment status and the address:
 
-<!-- TODO: a short example of Shipping's handler on the order details route -->
+```csharp
+class OrderShipmentDetails(ShipmentsReader shipments) : ICompositionRequestsHandler
+{
+    [HttpGet("/orders/{id}")]
+    public async Task Handle(HttpRequest request)
+    {
+        var orderId = request.HttpContext.GetRouteValue("id").ToString();
+        var shipment = await shipments.ForOrder(orderId);
+
+        var vm = request.GetComposedResponseModel();
+        vm.ShipmentStatus = shipment?.Status ?? "Pending";
+        vm.ShippingAddress = shipment?.Address;
+    }
+}
+```
+
+The handler runs after the controller action and before the view renders, and it adds its properties to the model the action returns. For that to work, the model must accept new members, like an `ExpandoObject` does. The handler lives in Shipping's codebase, gets deployed with the monolith's web application, and reads Shipping's tables only. Note the "Pending" status: it's the asynchronous UI from step three, owned by the service that knows what pending means.
+
+Route after route, the controller has less to do, until it has nothing left. I described the process step by step in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html).
 
 Users never see the seams. That's the point: the back end changes shape one capability at a time, and the UI stays consistent while the pieces move.
 
