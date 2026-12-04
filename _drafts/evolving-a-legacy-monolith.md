@@ -282,7 +282,24 @@ app.MapControllers()
 app.MapCompositionHandlers();
 ```
 
-The monolith's controller keeps serving the order details page. Shipping's composition handler contributes the shipment status and the address:
+The monolith's controller keeps serving the order details page. It runs first, and the model it returns becomes the view model the composition handlers compose into: the controller acts as the [view model factory](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/main/docs/view-model-factory.md) for the request. For handlers to add their own properties, the model must accept new members, like an `ExpandoObject` does:
+
+```csharp
+[HttpGet("orders/{id}")]
+public async Task<IActionResult> Details(string id)
+{
+    var order = await orders.Get(id);
+
+    dynamic model = new ExpandoObject();
+    model.OrderId = order.Id;
+    model.Items = order.Items;
+    model.Total = order.Total;
+
+    return View(model);
+}
+```
+
+Shipping's composition handler, on the same route, contributes the shipment status and the address:
 
 ```csharp
 class OrderShipmentDetails(ShipmentsReader shipments) : ICompositionRequestsHandler
@@ -300,7 +317,7 @@ class OrderShipmentDetails(ShipmentsReader shipments) : ICompositionRequestsHand
 }
 ```
 
-The handler runs after the controller action and before the view renders, and it adds its properties to the model the action returns. For that to work, the model must accept new members, like an `ExpandoObject` does. The handler lives in Shipping's codebase, gets deployed with the monolith's web application, and reads Shipping's tables only. Note the "Pending" status: it's the asynchronous UI from step three, owned by the service that knows what pending means.
+The handler runs after the controller action and before the view renders, so the view gets one model with the order and the shipment. The handler lives in Shipping's codebase, gets deployed with the monolith's web application, and reads Shipping's tables only. Note the "Pending" status: it's the asynchronous UI from step three, owned by the service that knows what pending means.
 
 Route after route, the controller has less to do, until it has nothing left. I described the process step by step in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html).
 
