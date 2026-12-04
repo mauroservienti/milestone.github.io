@@ -327,7 +327,7 @@ vm.ShipmentStatus = shipment?.Status ?? "Pending";
 vm.ShippingAddress = shipment?.Address;
 ```
 
-The view doesn't change at all. The price is that Shipping's handler depends on a type owned by the monolith, and the monolith still decides the shape of the page. That's fine for a while. As more services contribute to the page, the typed view model becomes a shared contract everyone must change in lockstep. That's when switching to `ExpandoObject` pays off: each service adds what it owns, and nobody owns the whole shape.
+The view doesn't change at all. The price is that Shipping's handler depends on a type owned by the monolith, and the monolith still decides the shape of the page. That's fine for a while. As more services contribute to the page, the typed view model becomes a shared contract everyone must change in lockstep. That's when switching to `ExpandoObject` pays off: each service adds what it owns, and nobody owns the whole shape. There's a middle ground too: Shipping defines an interface with only the properties it owns, the monolith's view model implements it, and the handler asks for the interface. I compared these options in ["ServiceComposer: how do strongly-typed models affect composition and decomposition?"](https://milestone.topics.it/2026/10/28/servicecomposer-strongly-typed-models.html).
 
 Route after route, the controller has less to do, until it has nothing left. I described the process step by step in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html).
 
