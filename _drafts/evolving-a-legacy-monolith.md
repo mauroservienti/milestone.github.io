@@ -319,6 +319,16 @@ class OrderShipmentDetails(ShipmentsReader shipments) : ICompositionRequestsHand
 
 The handler runs after the controller action and before the view renders, so the view gets one model with the order and the shipment. The handler lives in Shipping's codebase, gets deployed with the monolith's web application, and reads Shipping's tables only. Note the "Pending" status: it's the asynchronous UI from step three, owned by the service that knows what pending means.
 
+If switching to `ExpandoObject` feels like too much at once, there's a smaller first step. The monolith's view model most likely already has the shipping properties, loaded by the orders repository with a join on the shipments tables. Keep the typed view model: the repository stops loading the shipping properties, the controller stops setting them, and Shipping's handler sets them through the typed overload:
+
+```csharp
+var vm = request.GetComposedResponseModel<OrderDetailsViewModel>();
+vm.ShipmentStatus = shipment?.Status ?? "Pending";
+vm.ShippingAddress = shipment?.Address;
+```
+
+The view doesn't change at all. The price is that Shipping's handler depends on a type owned by the monolith, and the monolith still decides the shape of the page. That's fine for a while. As more services contribute to the page, the typed view model becomes a shared contract everyone must change in lockstep. That's when switching to `ExpandoObject` pays off: each service adds what it owns, and nobody owns the whole shape.
+
 Route after route, the controller has less to do, until it has nothing left. I described the process step by step in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html).
 
 Users never see the seams. That's the point: the back end changes shape one capability at a time, and the UI stays consistent while the pieces move.
