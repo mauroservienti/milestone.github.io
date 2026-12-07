@@ -20,9 +20,7 @@ tags:
 - architecture
 ---
 
-After a talk or a training class, there's always someone telling me that what I showed is overkill. Sometimes it's the opposite: the example is so simple that it doesn't need any of the proposed solutions. They're right. Outside the context of the talk, both remarks are fair.
-
-The more fundamental question is whether we should build a distributed system at all, and why. I tried to answer it in ["What I'm sure of is that it's distributed last"](https://milestone.topics.it/2026/11/05/distributed-last.html). This post starts where that one ends: we have a monolith, we have a reason to distribute it, and a rewrite isn't an option.
+In ["What I'm sure of is that it's distributed last"](https://milestone.topics.it/2026/11/05/distributed-last.html), I tried to answer the fundamental question of whether we should build a distributed system at all, and why. This post starts where that one ends: we have a monolith, we have a reason to distribute it, and a rewrite isn't an option.
 
 Why not? Because rewrites are dangerous. The business doesn't expect a rewrite; it expects a new, shiny application that very quickly does everything the old one does, and does it better. The old one took years to build, and nobody remembers half of what it does or why. Meanwhile, the old application doesn't stop: it keeps getting fixes and new features, and the new one chases a moving target. Months later, it's still not there.
 
