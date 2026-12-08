@@ -260,7 +260,37 @@ During the transition, that might be an acceptable compromise, as long as it's a
 - **One writer per piece of data.** At any point in time, the address is written either by the monolith or by Shipping, never both. Dual writes are how the two copies drift apart.
 - **Expand and contract.** First, Shipping starts storing addresses on its own while the monolith keeps its copy. Then, Shipping becomes the writer, and the monolith reads from it, if it still needs to. Finally, the monolith's columns go away.
 
-<!-- TODO: an example of a column that's shared between the two during the transition, and how ownership moves -->
+Let's make it concrete. Today, the address lives in the `ShippingAddress` column of the monolith's `Orders` table. Moving it to Shipping takes three steps, each one deployable on its own:
+
+```sql
+-- 1. Expand: Shipping gets its own copy, filled once from the monolith
+create table shipping.Addresses
+(
+    OrderId int not null primary key,
+    Address nvarchar(500) not null
+);
+
+insert into shipping.Addresses (OrderId, Address)
+select Id, ShippingAddress from dbo.Orders;
+
+-- 2. Switch the writer: Shipping publishes what others may read
+create view shipping.OrderAddresses
+as
+select OrderId, Address from shipping.Addresses;
+
+grant select on shipping.OrderAddresses to monolith;
+
+-- 3. Contract: first make stragglers fail loudly, then drop the column
+deny select on dbo.Orders (ShippingAddress) to monolith;
+-- later, once nothing fails
+alter table dbo.Orders drop column ShippingAddress;
+```
+
+After the first step, the monolith is still the only writer, and Shipping's table is a copy. Shipping keeps it up to date from `OrderPlaced`, and from the event the monolith publishes when a customer changes the address.
+
+The second step is where ownership moves. The part of the checkout form that collects the address becomes Shipping's, as we'll see in the next section. From then on, Shipping writes the address, and the monolith stops writing the column. The monolith's code that still needs the address, like the invoicing code or the nightly report, reads it from the view. The view is Shipping's contract with whoever reads addresses: Shipping can reshape its tables, as long as the view keeps its shape. And the grant keeps the dependency visible.
+
+In the third step, the old column is stale, and nothing should read it. Should is the key word. Denying access before dropping the column turns a forgotten query into an error we can see and fix, while undoing the change is still a single `revoke`. Once nothing fails, the column goes away.
 
 ## What about the UI?
 
