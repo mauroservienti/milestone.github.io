@@ -241,7 +241,7 @@ builder.Services.AddNServiceBusEndpoint(endpointConfiguration);
 
 The transport exposes its connection and transaction through the message processing context. The [injecting services sample](https://docs.particular.net/samples/sql-persistence/injecting-services/) shows a small pipeline behavior that picks them up before the handler runs and hands them to a class like `ShipmentsStore`.
 
-> If you've used SQL persistence before, you might reach for `context.SynchronizedStorageSession.SqlPersistenceSession()` instead. It exposes the same connection and transaction, but [only when SQL persistence stores sagas or the outbox](https://docs.particular.net/persistence/sql/accessing-data). Shipping has neither (yet?), and it doesn't need any persistence at all: the SQL Server transport handles subscriptions and delayed delivery on its own.
+> If you've used SQL persistence before, you might reach for `context.SynchronizedStorageSession.SqlPersistenceSession()` instead. It exposes the same connection and transaction, but [only when SQL persistence stores sagas or the outbox](https://docs.particular.net/persistence/sql/accessing-data). Shipping has neither (yet?), and it doesn't need any persistence: the SQL Server transport handles subscriptions and delayed delivery on its own.
 
 That guarantee lasts as long as Shipping's data and the queues share a database. Once Shipping moves to its own, a retried message might find its work already done, and the handler must be idempotent, or use the outbox. I wrote about that at length in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
