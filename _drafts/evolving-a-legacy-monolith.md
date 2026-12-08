@@ -167,7 +167,7 @@ public async Task<IActionResult> PlaceOrder(PlaceOrderModel model)
 
 Shipping handles `ScheduleShipment`, stores the shipment, and replies with `ShipmentScheduled`. The page looks exactly as before. Users, the UI, and anyone calling the controller action don't notice that the shipment is now scheduled by a different process.
 
-To receive replies, the monolith can't be a send-only endpoint anymore. It needs its own queue, [callbacks enabled](https://docs.particular.net/nservicebus/messaging/callbacks#enabling-callbacks), and a [uniquely addressable instance](https://docs.particular.net/nservicebus/messaging/callbacks#message-routing), so that each reply reaches the web server instance that's waiting for it, assuming the monolith can be scaled out.
+To receive replies, the monolith can't be a send-only endpoint anymore. It needs its own queue, [callbacks enabled](https://docs.particular.net/nservicebus/messaging/callbacks#enabling-callbacks), and a [uniquely addressable instance](https://docs.particular.net/nservicebus/messaging/callbacks#message-routing), so that each reply reaches the web server instance that's waiting for it, if the monolith runs on more than one web server.
 
 There's no free lunch, though:
 
@@ -241,7 +241,7 @@ builder.Services.AddNServiceBusEndpoint(endpointConfiguration);
 
 The transport exposes its connection and transaction through the message processing context. The [injecting services sample](https://docs.particular.net/samples/sql-persistence/injecting-services/) shows a small pipeline behavior that picks them up before the handler runs and hands them to a class like `ShipmentsStore`.
 
-> If you've used SQL persistence before, you might reach for `context.SynchronizedStorageSession.SqlPersistenceSession()` instead. It exposes the same connection and transaction, but [only when SQL persistence stores sagas or the outbox](https://docs.particular.net/persistence/sql/accessing-data). Shipping has neither, and it doesn't need any persistence at all: the SQL Server transport handles subscriptions and delayed delivery on its own.
+> If you've used SQL persistence before, you might reach for `context.SynchronizedStorageSession.SqlPersistenceSession()` instead. It exposes the same connection and transaction, but [only when SQL persistence stores sagas or the outbox](https://docs.particular.net/persistence/sql/accessing-data). Shipping has neither (yet?), and it doesn't need any persistence at all: the SQL Server transport handles subscriptions and delayed delivery on its own.
 
 That guarantee lasts as long as Shipping's data and the queues share a database. Once Shipping moves to its own, a retried message might find its work already done, and the handler must be idempotent, or use the outbox. I wrote about that at length in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
