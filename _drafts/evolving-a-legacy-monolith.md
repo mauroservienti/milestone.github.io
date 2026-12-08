@@ -357,7 +357,7 @@ The view doesn't change at all. The price is that Shipping's handler depends on 
 
 Route after route, the controller has less to do, until it has nothing left. I described the process step by step in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html).
 
-Composing data is half of the story. The checkout form is the other half: Shipping's address fields have to be rendered next to the monolith's, and posted to the right place. That's UI composition, and it deserves its own post.
+Composing data is half of the story. The checkout form is the other half: Shipping's address fields have to be rendered next to the monolith's, and posted to the right place. That's [UI composition](https://milestone.topics.it/2021/04/20/on-viewmodel-composition-and-ui-composition.html), and it deserves its own post.
 
 Users never see the seams. That's the point: the back end changes shape one capability at a time, and the UI stays consistent while the pieces move.
 
