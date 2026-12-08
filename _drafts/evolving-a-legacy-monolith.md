@@ -36,7 +36,7 @@ That's fine, and it's often where things start. The first steps of carving a mon
 
 Most legacy monoliths I've met run on SQL Server. Introducing a message broker in that environment usually means a new piece of infrastructure to get approved, provisioned, secured, monitored, and backed up. That can take months, and it's a hard sell before any value is delivered.
 
-The [NServiceBus SQL Server transport](https://docs.particular.net/transports/sql/) uses SQL Server as a message queue. Queues are tables, in a database the monolith already uses. Operations already know how to back it up and monitor it.
+The [NServiceBus SQL Server transport](https://docs.particular.net/transports/sql/) uses SQL Server as a message queue. Queues are tables, in a database the monolith already uses. Operations already know how to run it, back it up, and monitor it.
 
 There's a second, less obvious benefit. Since queues are tables, sending a message is an insert. The insert can be part of the same transaction that stores business data. The transport supports [user-provided transactions](https://docs.particular.net/transports/sql/transactions#user-provided-transactions): business data and outgoing messages commit, or roll back, together. No [outbox](https://milestone.topics.it/2023/02/07/outbox-what-and-why.html), no distributed transactions.
 
