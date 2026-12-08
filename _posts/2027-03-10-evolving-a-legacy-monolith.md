@@ -384,4 +384,4 @@ The tools make the steps small. They don't decide what to carve. That's still ab
 
 ---
 
-<!-- TODO: header image and Unsplash photo credit -->
+Photo by <a href="https://unsplash.com/@edwardhowellphotography?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Edward Howell</a> on <a href="https://unsplash.com/photos/pink-flower-on-white-background-VlTJdP8ZY1c?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>
