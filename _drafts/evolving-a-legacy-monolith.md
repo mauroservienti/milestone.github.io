@@ -359,8 +359,6 @@ Route after route, the controller has less to do, until it has nothing left. I d
 
 Composing data is half of the story. The checkout form is the other half: Shipping's address fields have to be rendered next to the monolith's, and posted to the right place. That's UI composition, and it deserves its own post.
 
-<!-- TODO: link to the UI composition post once it exists -->
-
 Users never see the seams. That's the point: the back end changes shape one capability at a time, and the UI stays consistent while the pieces move.
 
 ## What could go wrong?
@@ -376,7 +374,7 @@ A few things, and they all lead to the same place: a distributed monolith.
 
 The SQL Server transport is a pragmatic first step, not a destination. Once the monolith shrinks, a broker might be a better fit. Moving from one transport to another is a configuration change for NServiceBus endpoints. It doesn't need to happen all at once: the [messaging bridge](https://docs.particular.net/nservicebus/bridge/) connects endpoints using different transports, for example, the monolith on SQL Server and new services on Azure Service Bus.
 
-<!-- TODO: link to part 2, "Living with a legacy system", once it exists -->
+Not every legacy system can become an endpoint, though. Some can't be changed at all, and we still have to keep talking to them. That's food for a future post.
 
 ## Conclusion
 
