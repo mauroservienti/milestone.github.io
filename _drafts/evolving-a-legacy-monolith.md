@@ -167,7 +167,7 @@ public async Task<IActionResult> PlaceOrder(PlaceOrderModel model)
 
 Shipping handles `ScheduleShipment`, stores the shipment, and replies with `ShipmentScheduled`. The page looks exactly as before. Users, the UI, and anyone calling the controller action don't notice that the shipment is now scheduled by a different process.
 
-To receive replies, the monolith can't be a send-only endpoint anymore. It needs its own queue, [callbacks enabled](https://docs.particular.net/nservicebus/messaging/callbacks#enabling-callbacks), and a [uniquely addressable instance](https://docs.particular.net/nservicebus/messaging/callbacks#message-routing), so that each reply reaches the web server instance that's waiting for it.
+To receive replies, the monolith can't be a send-only endpoint anymore. It needs its own queue, [callbacks enabled](https://docs.particular.net/nservicebus/messaging/callbacks#enabling-callbacks), and a [uniquely addressable instance](https://docs.particular.net/nservicebus/messaging/callbacks#message-routing), so that each reply reaches the web server instance that's waiting for it, assuming the monolith can be scaled out.
 
 There's no free lunch, though:
 
