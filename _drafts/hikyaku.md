@@ -83,12 +83,10 @@ A tool that takes URLs from administrators and calls them from inside the networ
 I didn't want Hikyaku to be one more thing to learn, so it reuses what's already there:
 
 - **Transport settings:** the same transport types and connection strings ServiceControl uses. In v1: RabbitMQ, Azure Service Bus and SQL Server, plus the Learning transport for development.
-- **Sign-in:** the same OIDC setup as ServicePulse and the same roles: readers look, writers edit, admins create and delete. In most setups, it's a matter of adding Hikyaku's URL to the existing ServicePulse app registration.
-- **Storage:** SQL Server or PostgreSQL, the same engines ServiceControl supports.
+- **Sign-in:** the same identity provider and roles as ServicePulse: readers look, writers edit, admins create and delete. Hikyaku reads the identity provider settings from ServiceControl, and its UI signs in as ServicePulse does, so the only change is adding Hikyaku's sign-in URLs to ServicePulse's existing app registration.
+- **Storage:** SQL Server or PostgreSQL, with the NServiceBus outbox. On the SQL Server transport, Hikyaku's tables can live in the transport's database.
 
-It runs as a single container, or as a plain .NET process, next to ServiceControl. There's one ServiceControl setting to check: from ServiceControl 7, integration events are off by default, and `ServiceControl/EnableExternalIntegrationsPublishing` must be `true`. When no events arrive, that's the first thing Hikyaku's health page suggests checking.
-
-<!-- TODO: getting started (container image, compose example, docs link) once packaging is done -->
+It runs as a single container next to ServiceControl. There's one ServiceControl setting to check: from ServiceControl 7, integration events are off by default, and `ServiceControl/EnableExternalIntegrationsPublishing` must be `true`. When no events arrive for a while, Hikyaku's health page says so, and suggests checking that setting first. It's a notice, not an error: a system where nothing fails is quiet too.
 
 ## Protecting the budget
 
@@ -108,15 +106,32 @@ So, Hikyaku notifies state changes, not events. It remembers the last notified s
 
 **The duplicate only the receiver can stop.** If Hikyaku crashes after a destination accepted a notification, but before recording it, the delivery is retried. No state on Hikyaku's side can prevent it, which is why every request carries the notification ID in an `Idempotency-Key` header. Receivers can deduplicate, as I described in ["Idempotent, you must be"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
-**A subscriber that cleans up after itself.** Hikyaku has its own error queue, and refuses to start if it's configured to share ServiceControl's: a failure to process `MessageFailed` would otherwise create a new `MessageFailed`, forever. And like any subscriber, it should be decommissioned properly when it's removed, or the transport keeps delivering events to a queue nobody reads. ServiceControl has its share of leftover endpoints too, as I wrote in ["A small ServiceControl maintenance utility"](https://milestone.topics.it/2024/04/09/service-control-ghost-endpoints.html).
+**A subscriber that cleans up after itself.** Hikyaku has its own error queue, and refuses to start if it's configured to share ServiceControl's: a failure to process `MessageFailed` would otherwise create a new `MessageFailed`, forever. And like any subscriber, it should be decommissioned properly when it's removed, or the transport keeps delivering events to a queue nobody reads: running it once with `--unsubscribe` removes its subscriptions. ServiceControl has its share of leftover endpoints too, as I wrote in ["A small ServiceControl maintenance utility"](https://milestone.topics.it/2024/04/09/service-control-ghost-endpoints.html).
+
+## Getting started
+
+Hikyaku is open source, under the Apache 2.0 license, on [GitHub](https://github.com/mauroservienti/Hikyaku). The first beta, 1.0.0-beta.1, is a container image for `linux/amd64` and `linux/arm64`:
+
+```shell
+docker pull ghcr.io/mauroservienti/hikyaku:1.0.0-beta.1
+```
+
+To run it:
+
+1. Turn on integration events in ServiceControl, with `ServiceControl/EnableExternalIntegrationsPublishing`.
+2. Give Hikyaku ServiceControl's transport type and connection string, and a database.
+3. Add Hikyaku's sign-in URLs to ServicePulse's app registration.
+4. Run it once with `--setup`, which creates the queues, the subscriptions and the tables, then start it.
+
+The [deployment guide](https://github.com/mauroservienti/Hikyaku/blob/main/docs/deployment.md) walks through each step. It keeps the rights to create queues and tables out of the running service, and comes with Compose examples for RabbitMQ, SQL Server and Azure Service Bus. Like any NServiceBus endpoint, Hikyaku needs an NServiceBus license.
 
 ## What's next
 
-v1 is deliberately focused: two destination types and filter rules. There's more I'd like to explore, starting with smarter rules: digests instead of one notification per failure, escalating only when the failure rate spikes, and turning a ServicePulse bulk action into a single notification.
+v1 is deliberately focused: two destination types and filter rules. It's a beta because I'd like it to meet real systems before calling it 1.0. One limit to know about: for now, run a single instance per deployment.
 
-<!-- TODO: where to get it (repository, container image, docs) once it's public -->
+After 1.0, there's more I'd like to explore, starting with smarter rules: digests instead of one notification per failure, escalating only when the failure rate spikes, and turning a ServicePulse bulk action into a single notification.
 
-Try it, break it, and tell me what's missing. And the name? Hikyaku were the couriers who carried letters and goods across Edo-period Japan, on foot, in relays. Carrying news from one place to another is the job.
+Try it, break it, and tell me what's missing in the [issues](https://github.com/mauroservienti/Hikyaku/issues). And the name? Hikyaku were the couriers who carried letters and goods across Edo-period Japan, on foot, in relays. Carrying news from one place to another is the job.
 
 ---
 
