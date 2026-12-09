@@ -40,6 +40,8 @@ And a rule says which events go to which destination:
 
 "Failures from `Sales.*` go to the on-call Zap, heartbeats go to the ops channel" is two rules.
 
+![Hikyaku's rules page: failures and resolutions from Sales endpoints and stopped heartbeats go to a webhook, failing custom checks from Billing endpoints go to a Zap](/img/posts/hikyaku/rules.png){:class="img-fluid mx-auto d-block"}
+
 ## What it delivers
 
 Every ServiceControl integration event is supported: failed messages and their retries, resolutions and edits, archived and restored messages, stopped and restored heartbeats, failing and passing custom checks.
@@ -68,6 +70,8 @@ The `title` is ready to show as is, and `servicePulseUrl` points to the right Se
 
 Setting up a destination comes with a test button. It sends a sample notification, marked `"test": true`, and shows what the destination answered. It's also the easiest way to give Zapier a sample to map fields from, before the first real failure.
 
+![A webhook destination in Hikyaku: the URL, the signing secret and the API key header are masked, and the test notification was delivered with HTTP 200](/img/posts/hikyaku/destination-test.png){:class="img-fluid mx-auto d-block"}
+
 ## Safe by default
 
 A tool that takes URLs from administrators and calls them from inside the network, carrying data about failures, has to be careful. Hikyaku is:
@@ -88,6 +92,8 @@ I didn't want Hikyaku to be one more thing to learn, so it reuses what's already
 
 It runs as a single container next to ServiceControl. There's one ServiceControl setting to check: from ServiceControl 7, integration events are off by default, and `ServiceControl/EnableExternalIntegrationsPublishing` must be `true`. When no events arrive for a while, Hikyaku's health page says so, and suggests checking that setting first. It's a notice, not an error: a system where nothing fails is quiet too.
 
+![Hikyaku's health page: transport, database, ServiceControl, deliveries, error queue and secrets are healthy, with deliveries per destination and the last events received from ServiceControl](/img/posts/hikyaku/health.png){:class="img-fluid mx-auto d-block"}
+
 ## Protecting the budget
 
 Zapier bills per task, and on-call people have a limited supply of patience. A bulk retry in ServicePulse produces one event per message: a single click can mean thousands of notifications. Destinations can have a rate limit, such as 20 per 10 minutes, and choose what happens over it: drop the excess and report how many were dropped, or delay deliveries up to a maximum and drop only what doesn't fit.
@@ -102,7 +108,9 @@ So, Hikyaku notifies state changes, not events. It remembers the last notified s
 
 > A fun one from development: tests passed on my Mac and failed on CI. PostgreSQL stores timestamps to the microsecond, .NET and ServiceControl to the 100 nanoseconds, so a re-published event compared as newer than the stored copy of itself. macOS clocks tick in microseconds, Linux ones in 100 nanoseconds. Lesson learned: compare at the precision of the storage.
 
-**One message per destination.** When an event should be notified, Hikyaku sends itself one message per matching destination, in the same outbox transaction that records the new state. Each destination is retried on its own schedule, honoring `Retry-After`, and a destination that's down doesn't make the others receive the notification twice.
+**One message per destination.** When an event should be notified, Hikyaku sends itself one message per matching destination, in the same outbox transaction that records the new state. Each destination is retried on its own schedule, honoring `Retry-After`, and a destination that's down doesn't make the others receive the notification twice. Every attempt ends up in the delivery log, with the destination's answer.
+
+![Hikyaku's delivery log: notifications delivered to a webhook, with the event, the outcome, the HTTP status, the duration and the attempt](/img/posts/hikyaku/deliveries.png){:class="img-fluid mx-auto d-block"}
 
 **The duplicate only the receiver can stop.** If Hikyaku crashes after a destination accepted a notification, but before recording it, the delivery is retried. No state on Hikyaku's side can prevent it, which is why every request carries the notification ID in an `Idempotency-Key` header. Receivers can deduplicate, as I described in ["Idempotent, you must be"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
