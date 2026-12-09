@@ -143,5 +143,4 @@ Try it, break it, and tell me what's missing in the [issues](https://github.com/
 
 ---
 
-Photo by <a href="https://unsplash.com/@alvaroserrano?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">[Álvaro Serrano](https://unsplash.com/@alvaroserrano?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)</a> on <a href="https://unsplash.com/photos/brown-leather-satchel-bag-on-gray-concrete-surface-near-green-plant-at-daytime-pFLNV4gkXsc?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">[Unsplash](https://unsplash.com/photos/brown-leather-satchel-bag-on-gray-concrete-surface-near-green-plant-at-daytime-pFLNV4gkXsc?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)</a>
-
+Photo by <a href="https://unsplash.com/@alvaroserrano?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Álvaro Serrano</a> on <a href="https://unsplash.com/photos/brown-leather-satchel-bag-on-gray-concrete-surface-near-green-plant-at-daytime-pFLNV4gkXsc?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>
