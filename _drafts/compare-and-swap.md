@@ -1,0 +1,114 @@
+---
+layout: post
+title: "Can't we just use compare and swap? Invariants, take two"
+author: Mauro Servienti
+synopsis: "A single counter and compare and swap: is that the technical solution to invariants that I called unsolvable? It is a solution, and it's a transaction. It protects exactly one record, and the business rarely has only one."
+header_image: /img/posts/compare-and-swap/header.jpg
+related:
+- 2021-05-05-tales-of-a-reservation.md
+- 2023-06-27-reject-commands.md
+- 2027-02-10-reserve-or-apologize.md
+tags:
+- soa
+- distributed-systems
+- architecture
+---
+
+Some comments wait a long time for an answer. This one waited almost three years. I'm sorry, vc.
+
+In March 2024, a reader who goes by "vc" left a comment on ["Tales of a reservation"](https://milestone.topics.it/2021/05/05/tales-of-a-reservation.html). That post concludes that some invariants have no technical solution: the answer is to go back to the business and design for what happens when the rule breaks. vc had been watching recent conference talks on Event Sourcing and Event Modeling, and they implied otherwise:
+
+<!-- TODO: paste the exact Disqus comment here as a blockquote, instead of the paraphrase below -->
+
+- Ticket inventory is "just an Id and an integer", modeled as a singleton.
+- After a two-hour Twitch stream that didn't solve the invariant presented in the post, the advice was to "just use compare and swap".
+
+They asked me to address it. Let's do that.
+
+## What's compare and swap?
+
+Compare and swap (CAS) is a simple idea: change a value only if it's still what we read. If someone else changed it in the meantime, the write fails, and we read again and retry.
+
+In a database, it looks like the following:
+
+```sql
+UPDATE TicketInventory
+SET Available = Available - @requested, Version = Version + 1
+WHERE ShowId = @showId AND Version = @versionWeRead
+```
+
+If no row was updated, someone else got there first. We reload the inventory, check again whether there are enough tickets, and try again. There's an even more compact form, where the check and the write are the same statement:
+
+```sql
+UPDATE TicketInventory
+SET Available = Available - @requested
+WHERE ShowId = @showId AND Available >= @requested
+```
+
+One row updated: tickets sold. Zero rows updated: sold out. Nobody can sell ticket number 1,001 for a 1,000-seat theater. The invariant holds.
+
+The same idea goes by other names. In an event store, it's appending to a stream with an expected version. In a document database, it's an ETag. In NServiceBus sagas, it's the optimistic concurrency control that persisters use to make sure two messages don't change the same saga instance at the same time.
+
+## Isn't that a transaction?
+
+Yes, it is.
+
+Compare and swap is optimistic concurrency, and optimistic concurrency is a transaction whose scope is a single record. It's the cheapest transaction there is: no locks held while we think, no coordinator, only a check at the moment of writing.
+
+That's not a contradiction with "Tales of a reservation". The post concludes with the following:
+
+> The only way to guarantee an invariant is to use transactions; there are scenarios in which using transactions is perfectly legit.
+
+One show, one counter, one row: that's one of those scenarios. If the business sells tickets for a single show and the counter is all there is, compare and swap is the right tool, and I'd use it without thinking twice.
+
+So the question isn't whether compare and swap works. It does. The question is: how much of the business fits in one record?
+
+## When the business doesn't fit in one integer
+
+"Tales of a reservation" didn't call the invariant unsolvable because of the theater. It called it unsolvable because of Lacadon, the fictional e-commerce with warehouses all over the world.
+
+### One order, many counters
+
+An order is rarely one item. Three products, each with its own stock counter, possibly in different warehouses. The rule "an order can only be placed if all of the items have stock" spans three records, not one.
+
+Compare and swap on each counter, one after the other, doesn't guarantee anything for the order as a whole. The first two succeed, the third fails, and now we have to put back what we took from the first two. That's not an invariant anymore. It's a reservation with compensating actions, which is what I described in ["Reserve, or apologize?"](https://milestone.topics.it/2027/02/10/reserve-or-apologize.html).
+
+The alternative is to make the three counters one record. A single aggregate for the stock of the whole catalog, in every warehouse. It works, in the sense that the invariant holds. It also means every order in the company competes for the same row.
+
+### What is "the" stock, anyway?
+
+Remember David's security system? One SKU, 14 pieces, five packages, shipped from five different places over three days. Which integer is the stock for that product?
+
+Stock is elastic. Trucks arrive, returns come back, items are in transit between warehouses, and someone drops a box from a shelf. The integer in the database is a model of the warehouse, not the warehouse. Compare and swap makes the model consistent. It can't make the model true.
+
+> The physical world doesn't support optimistic concurrency. When the counter says one and the shelf is empty, the order is placed and someone has to apologize anyway.
+
+### The business doesn't always want the invariant
+
+Airlines sell more seats than the aircraft has: overbooking is a business decision, based on statistics about passengers who don't show up. Seats are grouped in fare classes, which, among other things, are clusters that reduce how often two customers compete for the same thing.
+
+A perfectly enforced invariant would prevent all that. Sometimes the business makes more money by bending the rule than by enforcing it.
+
+## What does a singleton cost?
+
+Let's go back to the counter that works: one show, one row. Now put the tickets on sale for a band everyone wants to see, at 10:00 on a Friday.
+
+Tens of thousands of requests arrive at the same second, and all of them compete for the same row. Each compare and swap succeeds only if nobody else wrote since we read. Under that load, most attempts fail, reload, and retry, competing again with everyone who failed alongside them. The invariant holds, but the throughput is that of a single writer, and the users who wait the longest are the ones who were fast enough to arrive first.
+
+That's not a flaw of compare and swap. It's the price of a global invariant: a global rule needs a single place that enforces it, and a single place doesn't scale.
+
+The usual answer is to split the counter. Forty sectors instead of one stadium, an allotment for each booking site, a counter for each warehouse. Each part enforces its own limit with compare and swap, and contention drops. But notice what happened: there's no global invariant anymore. Sector B can sell out while sector F has seats. We changed the rule to make it enforceable, and changing the rule is a business decision.
+
+<!-- TODO: decide whether to mention Dynamic Consistency Boundaries (from the Event Sourcing community), which make the consistency boundary per command instead of per aggregate. It's a fair point in favor of the comment's argument, but it doesn't remove the contention, and the boundary still has to come from the business. If yes, link a source. -->
+
+## Conclusion
+
+So, can't we just use compare and swap? Sometimes, yes. Compare and swap is a transaction on a single record, and it guarantees an invariant exactly as large as that record. When the business rule fits in one integer, like the tickets for one show, it's the simplest and cheapest way to enforce it.
+
+The trouble is that business rules rarely fit in one integer. Orders span products, products span warehouses, stock lives in the physical world, and the business sometimes prefers to bend the rule. Making the record bigger keeps the invariant and kills the throughput. Making it smaller restores the throughput and changes the rule.
+
+Either way, the conversation goes back to where "Tales of a reservation" left it: what should happen when the rule can't be honored? That's still not a question for the database. It's a question for the business ;-)
+
+---
+
+<!-- TODO: pick a header image on Unsplash and add the photo credit -->
