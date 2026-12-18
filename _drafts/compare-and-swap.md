@@ -124,4 +124,4 @@ Either way, the conversation goes back to where "Tales of a reservation" left it
 
 ---
 
-<!-- TODO: pick a header image on Unsplash and add the photo credit -->
+Photo by <a href="https://unsplash.com/@naturalist_boat?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Naturalist Boat</a> on <a href="https://unsplash.com/photos/vibrant-seed-exchange-box-with-drawers-on-a-polka-dotted-background-_qtjGpTMOM0?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>
