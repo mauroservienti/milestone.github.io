@@ -89,6 +89,8 @@ Airlines sell more seats than the aircraft has: overbooking is a business decisi
 
 A perfectly enforced invariant would prevent all that. Sometimes the business makes more money by bending the rule than by enforcing it.
 
+And sometimes, a lucky customer gets an upgrade 😅.
+
 ## What does a singleton cost?
 
 Let's go back to the counter that works: one show, one row. Now put the tickets on sale for a band everyone wants to see, at 10:00 on a Friday.
