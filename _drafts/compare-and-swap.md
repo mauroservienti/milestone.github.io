@@ -8,6 +8,8 @@ related:
 - 2021-05-05-tales-of-a-reservation.md
 - 2023-06-27-reject-commands.md
 - 2027-02-10-reserve-or-apologize.md
+resources:
+- "[Dynamic Consistency Boundaries](https://dcb.events/): the introduction and the specification"
 tags:
 - soa
 - distributed-systems
@@ -75,6 +77,8 @@ Compare and swap on each counter, one after the other, doesn't guarantee anythin
 
 The alternative is to make the three counters one record. A single aggregate for the stock of the whole catalog, in every warehouse. It works, in the sense that the invariant holds. It also means every order in the company competes for the same row.
 
+There's a third option, and it's what the Event Sourcing community calls [Dynamic Consistency Boundaries](https://dcb.events/), introduced by my colleague Sara Pellegrini in ["Killing the Aggregate"](https://sara.event-thinking.io/2023/04/kill-aggregate-chapter-1-I-am-here-to-kill-the-aggregate.html). Instead of one stream per aggregate, events are tagged, and a command reads only the events it needs to decide: the ones for those three products. It then appends its new events with a condition: fail if anything matching that same query happened in the meantime. It's compare and swap over a query instead of over a record, and it elegantly removes the need for the giant aggregate. What it doesn't remove is the rest. All three products must live in the same event store, so it doesn't help when stock is spread across warehouses or services that own their own data. And two orders for the same popular product still conflict and retry, which brings us to the cost of a singleton.
+
 ### What is "the" stock, anyway?
 
 Remember David's security system? One SKU, 14 pieces, five packages, shipped from five different places over three days. Which integer is the stock for that product?
@@ -109,8 +113,6 @@ Both keep the invariant, and both stop the waste. Neither changes the fact that 
 That's not a flaw of compare and swap. It's the price of a global invariant: a global rule needs a single place that enforces it, and a single place doesn't scale.
 
 The last way out is to split the counter. Forty sectors instead of one stadium, an allotment for each booking site, a counter for each warehouse. Each part enforces its own limit with compare and swap, and contention drops. But notice what happened: there's no global invariant anymore. Sector B can sell out while sector F has seats. We changed the rule to make it enforceable, and changing the rule is a business decision.
-
-<!-- TODO: decide whether to mention Dynamic Consistency Boundaries (from the Event Sourcing community), which make the consistency boundary per command instead of per aggregate. It's a fair point in favor of the comment's argument, but it doesn't remove the contention, and the boundary still has to come from the business. If yes, link a source. -->
 
 ## Conclusion
 
