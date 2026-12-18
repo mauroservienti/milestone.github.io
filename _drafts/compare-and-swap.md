@@ -18,12 +18,12 @@ Some comments wait a long time for an answer. This one waited almost three years
 
 In March 2024, a reader who goes by "vc" left a comment on ["Tales of a reservation"](https://milestone.topics.it/2021/05/05/tales-of-a-reservation.html). That post concludes that some invariants have no technical solution: the answer is to go back to the business and design for what happens when the rule breaks. vc had been watching recent conference talks on Event Sourcing and Event Modeling, and they implied otherwise:
 
-<!-- TODO: paste the exact Disqus comment here as a blockquote, instead of the paraphrase below -->
+> Recently, there have been a few presentations, some at major conferences, that imply or outright state that there is a technical solution. These have been in the context of Event Sourcing and Event Modeling.
+>
+> 1) Ticket Inventory is ”just an Id and an integer”. The “concept” is that it will be a singleton.
+> 2) After a 2 hour twitch stream that clearly didn’t solve the invariant problem presented, the advice was “just use compare and swap”.
 
-- Ticket inventory is "just an Id and an integer", modeled as a singleton.
-- After a two-hour Twitch stream that didn't solve the invariant presented in the post, the advice was to "just use compare and swap".
-
-They asked me to address it. Let's do that.
+They asked me to address it. Let's give it a try.
 
 ## What's compare and swap?
 
@@ -47,7 +47,7 @@ WHERE ShowId = @showId AND Available >= @requested
 
 One row updated: tickets sold. Zero rows updated: sold out. Nobody can sell ticket number 1,001 for a 1,000-seat theater. The invariant holds.
 
-The same idea goes by other names. In an event store, it's appending to a stream with an expected version. In a document database, it's an ETag. In NServiceBus sagas, it's the optimistic concurrency control that persisters use to make sure two messages don't change the same saga instance at the same time.
+The same idea goes by other names. In an event store, it's appending to a stream with an expected version. In a document database, it's an ETag. In NServiceBus sagas, it's the optimistic concurrency control that some persisters use to make sure two messages don't change the same saga instance at the same time. Other persisters use pessimistic locking, which, for message-based sagas, is a better approach.
 
 ## Isn't that a transaction?
 
@@ -59,7 +59,7 @@ That's not a contradiction with "Tales of a reservation". The post concludes wit
 
 > The only way to guarantee an invariant is to use transactions; there are scenarios in which using transactions is perfectly legit.
 
-One show, one counter, one row: that's one of those scenarios. If the business sells tickets for a single show and the counter is all there is, compare and swap is the right tool, and I'd use it without thinking twice.
+One show, one counter, one row: that's one of those scenarios. If the business sells tickets for a single show and the counter is all there is, compare and swap is the right tool, as long as not too many people want those tickets at the same time.
 
 So the question isn't whether compare and swap works. It does. The question is: how much of the business fits in one record?
 
@@ -93,11 +93,20 @@ A perfectly enforced invariant would prevent all that. Sometimes the business ma
 
 Let's go back to the counter that works: one show, one row. Now put the tickets on sale for a band everyone wants to see, at 10:00 on a Friday.
 
-Tens of thousands of requests arrive at the same second, and all of them compete for the same row. Each compare and swap succeeds only if nobody else wrote since we read. Under that load, most attempts fail, reload, and retry, competing again with everyone who failed alongside them. The invariant holds, but the throughput is that of a single writer, and the users who wait the longest are the ones who were fast enough to arrive first.
+Tens of thousands of requests arrive at the same second, and all of them compete for the same row. Each compare and swap succeeds only if nobody else wrote since we read. Let's do the math. With N requests competing, each round has exactly one winner, and the other N - 1 reload and retry. Serving all of them takes N + (N - 1) + ... + 1 attempts, roughly N² / 2. Ten thousand buyers means about 50 million attempts to sell 10,000 tickets, and the unluckiest buyer tries 10,000 times. In real life, it's worse: new requests keep arriving while the old ones retry, and an unlucky request can lose forever.
+
+Backing off between retries, with some randomness, reduces the wasted attempts. It doesn't make the row any faster: it trades retries for waiting.
+
+There are two ways out that keep the invariant:
+
+- **Let the database serialize the writes.** The second form of the `UPDATE`, the one with `Available >= @requested`, has no gap between reading and writing, so there's nothing to retry. The database takes a lock on the row and applies the updates one after the other. Retries become lock waits.
+- **Queue the requests.** Put a queue in front of the counter, with a single consumer applying the requests in order. Nobody conflicts with anybody: requests wait in line instead of fighting. The user's request is accepted right away and confirmed later, which is the "commands never fail" mindset from ["What if my command was rejected?"](https://milestone.topics.it/2023/06/27/reject-commands.html).
+
+Both keep the invariant, and both stop the waste. Neither changes the fact that a single row accepts one write at a time. The throughput is that of a single writer, no matter how we organize the line in front of it.
 
 That's not a flaw of compare and swap. It's the price of a global invariant: a global rule needs a single place that enforces it, and a single place doesn't scale.
 
-The usual answer is to split the counter. Forty sectors instead of one stadium, an allotment for each booking site, a counter for each warehouse. Each part enforces its own limit with compare and swap, and contention drops. But notice what happened: there's no global invariant anymore. Sector B can sell out while sector F has seats. We changed the rule to make it enforceable, and changing the rule is a business decision.
+The last way out is to split the counter. Forty sectors instead of one stadium, an allotment for each booking site, a counter for each warehouse. Each part enforces its own limit with compare and swap, and contention drops. But notice what happened: there's no global invariant anymore. Sector B can sell out while sector F has seats. We changed the rule to make it enforceable, and changing the rule is a business decision.
 
 <!-- TODO: decide whether to mention Dynamic Consistency Boundaries (from the Event Sourcing community), which make the consistency boundary per command instead of per aggregate. It's a fair point in favor of the comment's argument, but it doesn't remove the contention, and the boundary still has to come from the business. If yes, link a source. -->
 
