@@ -65,7 +65,7 @@ So the question isn't whether compare and swap works. It does. The question is: 
 
 ## When the business doesn't fit in one integer
 
-"Tales of a reservation" didn't call the invariant unsolvable because of the theater. It called it unsolvable because of Lacadon, the fictional e-commerce with warehouses all over the world.
+"Tales of a reservation" didn't call the invariant unsolvable because of the theater. It called it unsolvable because of Lacadon, Inc., the fictional e-commerce from that post, which ships orders from warehouses all over the world.
 
 ### One order, many counters
 
