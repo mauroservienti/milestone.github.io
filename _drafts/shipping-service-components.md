@@ -29,15 +29,15 @@ It's the same question, asked from two sides. The 4+1 article asked it about UI 
 
 ## What are we building?
 
-The 4+1 article used payments. This time, let's go back to hotels. [Hotelly](https://github.com/mauroservienti/hotelly), the demo behind ["Searching, paging, and sorting in a distributed system: the complete picture"](https://milestone.topics.it/2027/01/13/searching-paging-and-sorting.html), has four services:
+The 4+1 article used payments. This time, let's go back to hotels. [Innsane](https://github.com/mauroservienti/innsane), the demo behind ["Searching, paging, and sorting in a distributed system: the complete picture"](https://milestone.topics.it/2027/01/13/searching-paging-and-sorting.html), has four services:
 
 - **Registry:** hotels, their location, stars, amenities, and description.
 - **Sales:** nightly rates.
 - **Reservations:** rooms and bookings.
 - **Marketing:** ratings and reviews.
 
-<!-- TODO: point the link to the README's back office section once the Hotelly stack is merged. -->
-Until now, Hotelly only had a search page. Now it also has a [back office](https://github.com/mauroservienti/hotelly): the pages hotel managers use to add a hotel, look at it, and edit it.
+<!-- TODO: point the link to the README's back office section once the Innsane stack is merged. -->
+Until now, Innsane only had a search page. Now it also has a [back office](https://github.com/mauroservienti/innsane): the pages hotel managers use to add a hotel, look at it, and edit it.
 
 The hotel page is a composed page. Each service contributes a panel showing the data it owns:
 
@@ -50,11 +50,11 @@ On the edit page, each panel saves on its own. A manager changing the rates does
 
 > Hotels aren't necessarily "created" at once, though. As ["The fine art of dismantling"](https://milestone.topics.it/view-model-composition/2019/04/18/the-fine-art-of-dismantling.html) puts it, nobody in the business says "I want to create a hotel." Registry onboards it, then Sales sets its rates, and Reservations configures its rooms, possibly days apart, and done by different people.
 
-Hotelly's create page takes a shortcut, and it's a useful one to look at. The manager fills in the Registry, Sales, and Reservations panels and presses one button. One request reaches the gateway, and each service's handler takes its part of the form and sends a command to its own back end. If any part is invalid, for example a negative rate, the whole request fails, and nothing is sent: Registry never hears about the hotel. The page generates the hotel ID, and uses it as the request's idempotency key, so retrying the request can't add the hotel twice.
+Innsane's create page takes a shortcut, and it's a useful one to look at. The manager fills in the Registry, Sales, and Reservations panels and presses one button. One request reaches the gateway, and each service's handler takes its part of the form and sends a command to its own back end. If any part is invalid, for example a negative rate, the whole request fails, and nothing is sent: Registry never hears about the hotel. The page generates the hotel ID, and uses it as the request's idempotency key, so retrying the request can't add the hotel twice.
 
 That's not a distributed transaction. Each back end processes its command on its own, later. What's atomic is the decision to send the commands: either all of them go out, or none does.
 
-The page sees it too: the gateway answers as soon as the commands are on their way, and the hotel shows up only once Registry has processed its command. Hotelly's edit page retries for a few seconds; a task-based UI, showing the pending work, would be more honest, and it's a topic for another article.
+The page sees it too: the gateway answers as soon as the commands are on their way, and the hotel shows up only once Registry has processed its command. Innsane's edit page retries for a few seconds; a task-based UI, showing the pending work, would be more honest, and it's a topic for another article.
 
 ## Two hosts, neither of them yours
 
@@ -92,9 +92,9 @@ flowchart LR
 
 The panels run in the back office application. The handlers run in the composition gateway. Both hosts belong to someone else, usually a team that owns the application, and they host code from every service.
 
-> Hotelly already worked this way for search, and the back office follows the same pattern. In the demo, the gateway references the handlers as projects, and the website references the panels as projects, because everything lives in one repository. In a real system, it wouldn't be that simple, and that's what the rest of this article is about.
+> Innsane already worked this way for search, and the back office follows the same pattern. In the demo, the gateway references the handlers as projects, and the website references the panels as projects, because everything lives in one repository. In a real system, it wouldn't be that simple, and that's what the rest of this article is about.
 
-The decomposition handlers are exactly the kind of HTTP endpoint that sends a message, and needs to do it atomically. That's what ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2026/12/22/heyi.html) is about. In Hotelly, the gateway maps the composition handlers with a transactional session, so all the handlers taking part in the same request send their commands in the same session. Committing the session doesn't send the commands right away: it stores them in the gateway's outbox, in the gateway's own database, and dispatches them from there. Either they're all stored, or none is. That's what makes the create page all or nothing.
+The decomposition handlers are exactly the kind of HTTP endpoint that sends a message, and needs to do it atomically. That's what ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2026/12/22/heyi.html) is about. In Innsane, the gateway maps the composition handlers with a transactional session, so all the handlers taking part in the same request send their commands in the same session. Committing the session doesn't send the commands right away: it stores them in the gateway's outbox, in the gateway's own database, and dispatches them from there. Either they're all stored, or none is. That's what makes the create page all or nothing.
 
 ## How does the panel get into the back office?
 
@@ -108,7 +108,7 @@ It's the simplest option, and the most coupled one. A new panel version reaches 
 
 Packages also share the application's dependencies. If the back office moves to the next major version of its UI framework, every panel has to follow, at the same time.
 
-That's what the Hotelly back office does. Each service ships its panel as a Razor class library, containing a JavaScript module and its styles, and the website registers the panels it references. Even with a package, there's a contract between the page and the panels: each panel module exports a title, a function to render it on the create page, and one to render it on the edit page. The page knows nothing else about the panels it hosts.
+That's what the Innsane back office does. Each service ships its panel as a Razor class library, containing a JavaScript module and its styles, and the website registers the panels it references. Even with a package, there's a contract between the page and the panels: each panel module exports a title, a function to render it on the create page, and one to render it on the edit page. The page knows nothing else about the panels it hosts.
 
 ### A micro frontend loaded at runtime
 
@@ -116,7 +116,7 @@ Registry deploys its panel somewhere it controls, and the back office loads it a
 
 Registry ships whenever it wants: the next page load picks up the new version. That's the main selling point, and it's a real one.
 
-The price is that the contract is checked only at runtime. It's the same kind of contract Hotelly's panels have: the shell and the panel must agree on how the panel is mounted, which inputs it gets, like the hotel ID, and which events it raises, like "saved." The design system is shared at runtime too, so a panel built against a different version can look out of place, or break. With a package, the back office's build and tests run against the panel before it ships. Loaded at runtime, nothing does.
+The price is that the contract is checked only at runtime. It's the same kind of contract Innsane's panels have: the shell and the panel must agree on how the panel is mounted, which inputs it gets, like the hotel ID, and which events it raises, like "saved." The design system is shared at runtime too, so a panel built against a different version can look out of place, or break. With a package, the back office's build and tests run against the panel before it ships. Loaded at runtime, nothing does.
 
 <!-- TODO: add a personal take on micro frontends, if any. -->
 
@@ -160,7 +160,7 @@ Registry's components run in at least three places: its back end, the gateway, a
 - **The composition contract:** the view model the handlers produce, and the panel reads.
 - **The form contract:** what the panel posts, and the decomposition handlers read.
 - **The messages:** the commands the decomposition handlers send to the back end.
-- **The database schema:** the composition handlers read Registry's database directly, as the Hotelly search and back office do, so the schema is a contract too.
+- **The database schema:** the composition handlers read Registry's database directly, as the Innsane search and back office do, so the schema is a contract too.
 
 They're contracts between parts of the same service, owned by the same team. That makes them easier to change, not free to change. Expand first, then contract: add the new field, ship everything that writes and reads it, then remove the old one.
 
@@ -170,7 +170,7 @@ The create page adds one more wrinkle. Its request carries every service's part 
 
 A bit. With one repository per service, Registry's panel, handlers, and back end live together, and the hosts consume packages. That's what the development view in the 4+1 article suggested.
 
-With a monorepo, the hosts can reference Registry's handlers and panel as projects, as Hotelly does. Every change to them rebuilds the hosts, and the bump disappears. The coupling doesn't, though: a Registry change still deploys the gateway and the back office, and with them every other service's components. The monorepo makes that faster, not optional.
+With a monorepo, the hosts can reference Registry's handlers and panel as projects, as Innsane does. Every change to them rebuilds the hosts, and the bump disappears. The coupling doesn't, though: a Registry change still deploys the gateway and the back office, and with them every other service's components. The monorepo makes that faster, not optional.
 
 <!-- TODO: anything from Particular's own experience worth adding here? -->
 
@@ -184,8 +184,8 @@ A service owns more than its back end. Its UI components and its composition and
 
 Whatever we choose, the deploy button isn't the hard part. Backward-compatible contracts between the pieces of the same service are. With those, Registry releases when it's ready, the hosts pick the release up when they're ready, and nobody waits.
 
-<!-- TODO: point to the README's back office section once the Hotelly stack is merged. -->
-The [Hotelly back office](https://github.com/mauroservienti/hotelly) puts all of this together: four services, their panels in the website, and their handlers in the gateway.
+<!-- TODO: point to the README's back office section once the Innsane stack is merged. -->
+The [Innsane back office](https://github.com/mauroservienti/innsane) puts all of this together: four services, their panels in the website, and their handlers in the gateway.
 
 ---
 
