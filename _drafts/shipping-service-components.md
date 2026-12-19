@@ -36,8 +36,7 @@ The 4+1 article used payments. This time, let's go back to hotels. [Innsane](htt
 - **Reservations:** rooms and bookings.
 - **Marketing:** ratings and reviews.
 
-<!-- TODO: point the link to the README's back office section once the Innsane stack is merged. -->
-Until now, Innsane only had a search page. Now it also has a [back office](https://github.com/mauroservienti/innsane): the pages hotel managers use to add a hotel, look at it, and edit it.
+Until now, Innsane only had a search page. Now it also has a [back office](https://github.com/mauroservienti/innsane#the-back-office): the pages hotel managers use to add a hotel, look at it, and edit it.
 
 The hotel page is a composed page. Each service contributes a panel showing the data it owns:
 
@@ -184,8 +183,7 @@ A service owns more than its back end. Its UI components and its composition and
 
 Whatever we choose, the deploy button isn't the hard part. Backward-compatible contracts between the pieces of the same service are. With those, Registry releases when it's ready, the hosts pick the release up when they're ready, and nobody waits.
 
-<!-- TODO: point to the README's back office section once the Innsane stack is merged. -->
-The [Innsane back office](https://github.com/mauroservienti/innsane) puts all of this together: four services, their panels in the website, and their handlers in the gateway.
+The [Innsane back office](https://github.com/mauroservienti/innsane#the-back-office) puts all of this together: four services, their panels in the website, and their handlers in the gateway.
 
 ---
 
