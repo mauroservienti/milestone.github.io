@@ -50,9 +50,11 @@ On the edit page, each panel saves on its own. A manager changing the rates does
 
 > Hotels aren't necessarily "created" at once, though. As ["The fine art of dismantling"](https://milestone.topics.it/view-model-composition/2019/04/18/the-fine-art-of-dismantling.html) puts it, nobody in the business says "I want to create a hotel." Registry onboards it, then Sales sets its rates, and Reservations configures its rooms, possibly days apart, and done by different people.
 
-Hotelly's create page takes a shortcut, and it's a useful one to look at. The manager fills in the Registry, Sales, and Reservations panels and presses one button. One request reaches the gateway, and each service's handler takes its part of the form and sends a command to its own back end. If any part is invalid, for example a negative rate, the whole request fails, and nothing is sent: Registry never hears about the hotel.
+Hotelly's create page takes a shortcut, and it's a useful one to look at. The manager fills in the Registry, Sales, and Reservations panels and presses one button. One request reaches the gateway, and each service's handler takes its part of the form and sends a command to its own back end. If any part is invalid, for example a negative rate, the whole request fails, and nothing is sent: Registry never hears about the hotel. The page generates the hotel ID, and uses it as the request's idempotency key, so retrying the request can't add the hotel twice.
 
 That's not a distributed transaction. Each back end processes its command on its own, later. What's atomic is the decision to send the commands: either all of them go out, or none does.
+
+The page sees it too: the gateway answers as soon as the commands are on their way, and the hotel shows up only once Registry has processed its command. Hotelly's edit page retries for a few seconds; a task-based UI, showing the pending work, would be more honest, and it's a topic for another article.
 
 ## Two hosts, neither of them yours
 
@@ -92,7 +94,7 @@ The panels run in the back office application. The handlers run in the compositi
 
 > Hotelly already worked this way for search, and the back office follows the same pattern. In the demo, the gateway references the handlers as projects, and the website references the panels as projects, because everything lives in one repository. In a real system, it wouldn't be that simple, and that's what the rest of this article is about.
 
-The decomposition handlers are exactly the kind of HTTP endpoint that sends a message, and needs to do it atomically. That's what ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2026/12/22/heyi.html) is about. In Hotelly, the gateway maps the composition handlers with a transactional session, so all the handlers taking part in the same request send their commands in the same session. That's what makes the create page all or nothing.
+The decomposition handlers are exactly the kind of HTTP endpoint that sends a message, and needs to do it atomically. That's what ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2026/12/22/heyi.html) is about. In Hotelly, the gateway maps the composition handlers with a transactional session, so all the handlers taking part in the same request send their commands in the same session. Committing the session doesn't send the commands right away: it stores them in the gateway's outbox, in the gateway's own database, and dispatches them from there. Either they're all stored, or none is. That's what makes the create page all or nothing.
 
 ## How does the panel get into the back office?
 
