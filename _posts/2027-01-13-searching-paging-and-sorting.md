@@ -26,7 +26,7 @@ In May 2019, [Tomek](https://twitter.com/Masternak) and I wrote ["The Quest for 
 
 The first one came out a week later. The second one? Famous last words.
 
-Seven years later, here it is. It ties together searching, filtering, sorting, and paging, and it comes with [a runnable demo](https://github.com/mauroservienti/hotelly).
+Seven years later, here it is. It ties together searching, filtering, sorting, and paging, and it comes with [a runnable demo](https://github.com/mauroservienti/innsane).
 
 The short version: searching, sorting, and paging across services can't be composed after the fact. The data needs to meet in one place. That place can still respect service boundaries, as long as each service owns its own data and its own piece of the query, and shares nothing more than needed.
 
@@ -403,7 +403,7 @@ Zero coupling is an illusion. Searching, sorting, and paging data owned by many 
 
 That place doesn't have to be a hodgepodge, though. If each service owns its own lean data, its own piece of the query, and its own facets and sorting rules, the only thing shared is a small, technical contract. Composition does the rest.
 
-[The demo](https://github.com/mauroservienti/hotelly) has all the pieces: PostgreSQL in Docker, ServiceComposer, and the hotels we've been talking about since 2019. All it needs is the .NET 10 SDK and Docker: `dotnet run --project src/Hotelly.AppHost` starts everything with Aspire, including a search page that shows which service owns each filter and piece of data, plus the request and composed response behind every search. Better late than never ;-)
+[The demo](https://github.com/mauroservienti/innsane) has all the pieces: PostgreSQL in Docker, ServiceComposer, and the hotels we've been talking about since 2019. All it needs is the .NET 10 SDK and Docker: `dotnet run --project src/Innsane.AppHost` starts everything with Aspire, including a search page that shows which service owns each filter and piece of data, plus the request and composed response behind every search. Better late than never ;-)
 
 ---
 
