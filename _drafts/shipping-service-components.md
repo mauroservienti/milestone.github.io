@@ -11,7 +11,7 @@ related:
 - 2019-04-18-the-fine-art-of-dismantling.md
 - 2021-04-20-on-viewmodel-composition-and-ui-composition.md
 - 2027-01-13-searching-paging-and-sorting.md
-- 2027-03-03-heyi.md
+- 2026-12-22-heyi.md
 tags:
 - soa
 - distributed-systems
@@ -92,7 +92,7 @@ The panels run in the back office application. The handlers run in the compositi
 
 > Hotelly already worked this way for search, and the back office follows the same pattern. In the demo, the gateway references the handlers as projects, and the website references the panels as projects, because everything lives in one repository. In a real system, it wouldn't be that simple, and that's what the rest of this article is about.
 
-The decomposition handlers are exactly the kind of HTTP endpoint that sends a message, and needs to do it atomically. That's what ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2027/03/03/heyi.html) is about. In Hotelly, the gateway maps the composition handlers with a transactional session, so all the handlers taking part in the same request send their commands in the same session. That's what makes the create page all or nothing.
+The decomposition handlers are exactly the kind of HTTP endpoint that sends a message, and needs to do it atomically. That's what ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2026/12/22/heyi.html) is about. In Hotelly, the gateway maps the composition handlers with a transactional session, so all the handlers taking part in the same request send their commands in the same session. That's what makes the create page all or nothing.
 
 ## How does the panel get into the back office?
 
