@@ -151,7 +151,7 @@ Another option is for the gateway to load handlers at startup from a folder, ins
 
 ServiceComposer scans assemblies at startup, so it works. It also means that the gateway's tests never run against the handlers that go to production. A Registry release can break the gateway at startup, and the gateway team finds out from the pager.
 
-<!-- TODO: do we want to recommend one of the two? My inclination: packages plus automated bumps. -->
+Which one would I pick? Packages plus automated bumps, and where deployments are heading makes the choice even easier. More and more of them are containers, and more and more of those are compiled ahead of time, to start faster and use less memory. Native AOT can't load assemblies at runtime, and reflection-based assembly scanning doesn't survive trimming. I expect assembly scanning to give way to static linking, with the wiring generated at build time. In that future, loading handlers from a folder isn't an option anymore: everything a host runs is compiled into it.
 
 ## Who presses the deploy button?
 
