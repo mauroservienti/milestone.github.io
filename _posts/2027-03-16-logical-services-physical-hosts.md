@@ -1,9 +1,9 @@
 ---
 layout: post
-title: "Who ships the hotel form? Delivering a service's components into hosts it doesn't own"
+title: "Logical services, physical hosts: composing a service's UI and handlers into someone else's application"
 author: Mauro Servienti
-synopsis: "A service owns more than its back end: it owns UI components and composition handlers too, and they run in hosts other teams own. How do they get there, and who decides when they ship?"
-header_image: /img/posts/shipping-service-components/header.jpg
+synopsis: "A logical service owns more than its back end: its UI components and composition handlers run in applications other teams own. How does each piece get there, referenced at build time or loaded at runtime, and what does each choice cost?"
+header_image: /img/posts/logical-services-physical-hosts/header.jpg
 enable_mermaid: true
 related:
 - 2027-02-02-four-plus-one-views.md
