@@ -45,11 +45,13 @@ The hotel page is a composed page. Each service contributes a panel showing the 
 - Reservations' panel edits the rooms, and shows how many are booked.
 - Marketing's panel shows the rating and the latest reviews. It's read-only: reviews come from guests, not from hotel managers.
 
-On the edit page, each panel saves on its own. A manager changing the rates doesn't touch the description, and there's no single "Save" button.
+The edit page has a single "Save" button. Each panel keeps track of its own changes, and saving sends only the parts that changed: a manager changing the rates sends Sales' part, and the description stays untouched.
 
 > Hotels aren't necessarily "created" at once, though. As ["The fine art of dismantling"](https://milestone.topics.it/2019/04/18/the-fine-art-of-dismantling.html) puts it, nobody in the business says "I want to create a hotel." Registry onboards it, then Sales sets its rates, and Reservations configures its rooms, possibly days apart, and done by different people.
 
 Innsane's create page takes a shortcut, and it's a useful one to look at. The manager fills in the Registry, Sales, and Reservations panels and presses one button. One request reaches the gateway, and each service's handler takes its part of the form and sends a command to its own back end. If any part is invalid, for example a negative rate, the whole request fails, and nothing is sent: Registry never hears about the hotel. The page generates the hotel ID, and uses it as the request's idempotency key, so retrying the request can't add the hotel twice.
+
+Saving the edit page works the same way. One request carries a part for each panel that changed, and a service's handler does nothing if there's no part for it. If Sales rejects the new rates, Registry's new description isn't sent either.
 
 That's not a distributed transaction. Each back end processes its command on its own, later. What's atomic is the decision to send the commands: either all of them go out, or none does.
 
@@ -93,7 +95,7 @@ The panels run in the back office application. The handlers run in the compositi
 
 > Innsane already worked this way for search, and the back office follows the same pattern. In the demo, the gateway references the handlers as projects, and the website references the panels as projects, because everything lives in one repository. In a real system, it wouldn't be that simple, and that's what the rest of this article is about.
 
-The decomposition handlers are exactly the kind of HTTP endpoint that sends a message, and needs to do it atomically. That's what ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2026/12/22/heyi.html) is about. In Innsane, the gateway maps the composition handlers with a transactional session, so all the handlers taking part in the same request send their commands in the same session. Committing the session doesn't send the commands right away: it stores them in the gateway's outbox, in the gateway's own database, and dispatches them from there. Either they're all stored, or none is. That's what makes the create page all or nothing.
+The decomposition handlers are exactly the kind of HTTP endpoint that sends a message, and needs to do it atomically. That's what ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2026/12/22/heyi.html) is about. In Innsane, the gateway maps the composition handlers with a transactional session, so all the handlers taking part in the same request send their commands in the same session. Committing the session doesn't send the commands right away: it stores them in the gateway's outbox, in the gateway's own database, and dispatches them from there. Either they're all stored, or none is. That's what makes creating and saving all or nothing.
 
 ## How does the panel get into the back office?
 
@@ -107,7 +109,7 @@ It's the simplest option, and the most coupled one. A new panel version reaches 
 
 Packages also share the application's dependencies. If the back office moves to the next major version of its UI framework, every panel has to follow, at the same time.
 
-That's what the Innsane back office does. Each service ships its panel as a Razor class library, containing a JavaScript module and its styles, and the website registers the panels it references. Even with a package, there's a contract between the page and the panels: each panel module exports a title, a function to render it on the create page, and one to render it on the edit page. The page knows nothing else about the panels it hosts.
+That's what the Innsane back office does. Each service ships its panel as a Razor class library, containing a JavaScript module and its styles, and the website registers the panels it references. Even with a package, there's a contract between the page and the panels: each panel module exports a title, a function to render it on the create page, and one to render it on the edit page, which also tells the page what changed. The page knows nothing else about the panels it hosts.
 
 ### A micro frontend loaded at runtime
 
@@ -115,7 +117,7 @@ Registry deploys its panel somewhere it controls, and the back office loads it a
 
 Registry ships whenever it wants: the next page load picks up the new version. That's the main selling point, and it's a real one.
 
-The price is that the contract is checked only at runtime. It's the same kind of contract Innsane's panels have: the shell and the panel must agree on how the panel is mounted, which inputs it gets, like the hotel ID, and which events it raises, like "saved." The design system is shared at runtime too, so a panel built against a different version can look out of place, or break. With a package, the back office's build and tests run against the panel before it ships. Loaded at runtime, nothing does.
+The price is that the contract is checked only at runtime. It's the same kind of contract Innsane's panels have: the shell and the panel must agree on how the panel is mounted, which inputs it gets, like the hotel ID, and what it hands back, like the changes to save. The design system is shared at runtime too, so a panel built against a different version can look out of place, or break. With a package, the back office's build and tests run against the panel before it ships. Loaded at runtime, nothing does.
 
 Years ago, in ["The Price of Freedom"](https://milestone.topics.it/2019/06/13/the-price-of-freedom.html), I split UI approaches into two families. With Branding, the application owns the page, and services only provide the data. With what I called Magic, each service owns its part of the page too. Micro frontends sit firmly on the Magic side.
 
@@ -170,7 +172,7 @@ Registry's components run in at least three places: its back end, the gateway, a
 
 They're contracts between parts of the same service, owned by the same team. That makes them easier to change, not free to change. Expand first, then contract: add the new field, ship everything that writes and reads it, then remove the old one.
 
-The create page adds one more wrinkle. Its request carries every service's part of the form, and the page itself belongs to the back office. Registry can add a field to its part without asking anyone, but the shape of the request as a whole, one part per service, is a contract between the page and all the services.
+The create and edit pages add one more wrinkle. Their requests carry each service's part of the form, and the pages themselves belong to the back office. Registry can add a field to its part without asking anyone, but the shape of the request as a whole, one part per service, is a contract between the page and all the services.
 
 ## Does the repository layout matter?
 
