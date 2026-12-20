@@ -47,7 +47,7 @@ The hotel page is a composed page. Each service contributes a panel showing the 
 
 On the edit page, each panel saves on its own. A manager changing the rates doesn't touch the description, and there's no single "Save" button.
 
-> Hotels aren't necessarily "created" at once, though. As ["The fine art of dismantling"](https://milestone.topics.it/view-model-composition/2019/04/18/the-fine-art-of-dismantling.html) puts it, nobody in the business says "I want to create a hotel." Registry onboards it, then Sales sets its rates, and Reservations configures its rooms, possibly days apart, and done by different people.
+> Hotels aren't necessarily "created" at once, though. As ["The fine art of dismantling"](https://milestone.topics.it/2019/04/18/the-fine-art-of-dismantling.html) puts it, nobody in the business says "I want to create a hotel." Registry onboards it, then Sales sets its rates, and Reservations configures its rooms, possibly days apart, and done by different people.
 
 Innsane's create page takes a shortcut, and it's a useful one to look at. The manager fills in the Registry, Sales, and Reservations panels and presses one button. One request reaches the gateway, and each service's handler takes its part of the form and sends a command to its own back end. If any part is invalid, for example a negative rate, the whole request fails, and nothing is sent: Registry never hears about the hotel. The page generates the hotel ID, and uses it as the request's idempotency key, so retrying the request can't add the hotel twice.
 
