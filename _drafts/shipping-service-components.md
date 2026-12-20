@@ -9,6 +9,7 @@ related:
 - 2027-02-02-four-plus-one-views.md
 - 2022-01-25-lets-get-logical.md
 - 2019-04-18-the-fine-art-of-dismantling.md
+- 2019-06-13-the-price-of-freedom.md
 - 2021-04-20-on-viewmodel-composition-and-ui-composition.md
 - 2027-01-13-searching-paging-and-sorting.md
 - 2026-12-22-heyi.md
@@ -116,7 +117,9 @@ Registry ships whenever it wants: the next page load picks up the new version. T
 
 The price is that the contract is checked only at runtime. It's the same kind of contract Innsane's panels have: the shell and the panel must agree on how the panel is mounted, which inputs it gets, like the hotel ID, and which events it raises, like "saved." The design system is shared at runtime too, so a panel built against a different version can look out of place, or break. With a package, the back office's build and tests run against the panel before it ships. Loaded at runtime, nothing does.
 
-<!-- TODO: add a personal take on micro frontends, if any. -->
+Years ago, in ["The Price of Freedom"](https://milestone.topics.it/2019/06/13/the-price-of-freedom.html), I split UI approaches into two families. With Branding, the application owns the page, and services only provide the data. With what I called Magic, each service owns its part of the page too. Micro frontends sit firmly on the Magic side.
+
+Each side buys what the other gives away. Branding trades flexibility for control: the application decides how everything looks and behaves, and the page stays consistent, at the cost of coupling every service's UI changes to the application's releases. Micro frontends make the opposite trade: each service ships its part whenever it wants, and the application gives up control over consistency, and over a contract nobody checks until runtime. Freedom doesn't come for free: the question is which price the system can afford.
 
 ### Server-side composition
 
