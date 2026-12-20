@@ -119,7 +119,11 @@ The price is that the contract is checked only at runtime. It's the same kind of
 
 Years ago, in ["The Price of Freedom"](https://milestone.topics.it/2019/06/13/the-price-of-freedom.html), I split UI approaches into two families. With Branding, the application owns the page, and services only provide the data. With what I called Magic, each service owns its part of the page too. Micro frontends sit firmly on the Magic side.
 
-Each side buys what the other gives away. Branding trades flexibility for control: the application decides how everything looks and behaves, and the page stays consistent, at the cost of coupling every service's UI changes to the application's releases. Micro frontends make the opposite trade: each service ships its part whenever it wants, and the application gives up control over consistency, and over a contract nobody checks until runtime. Freedom doesn't come for free: the question is which price the system can afford.
+Each side buys what the other gives away. Branding trades flexibility for control: the application decides how everything looks and behaves, and the page stays consistent, at the cost of coupling every service's UI changes to the application's releases. Micro frontends make the opposite trade: each service ships its part whenever it wants, and the application gives up control over consistency, and over a contract nobody checks until runtime.
+
+Complex UIs add one more cost. Components rarely live in isolation on a page: imagine Reservations' panel adding a room type, and Sales' panel needing to show a rate field for it. The two panels can't call each other, or they'd be coupled again. They need something in between: a client-side broker, running in the browser, through which components publish and subscribe to messages. It can be as simple as DOM custom events, but it's messaging all the same. A message can arrive before the component that should handle it is loaded, two messages can arrive in an unexpected order, and one component can ship a new message format while the other still expects the old one. All the rules of distributed systems now apply to the UI too.
+
+Freedom doesn't come for free, and Magic is the most expensive kind. It's a choice to think through thoroughly, not a default.
 
 ### Server-side composition
 
