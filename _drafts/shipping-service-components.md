@@ -178,7 +178,6 @@ A bit. With one repository per service, Registry's panel, handlers, and back end
 
 With a monorepo, the hosts can reference Registry's handlers and panel as projects, as Innsane does. Every change to them rebuilds the hosts, and the bump disappears. The coupling doesn't, though: a Registry change still deploys the gateway and the back office, and with them every other service's components. The monorepo makes that faster, not optional.
 
-<!-- TODO: anything from Particular's own experience worth adding here? -->
 
 ## Conclusion
 
