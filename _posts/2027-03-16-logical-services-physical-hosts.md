@@ -147,6 +147,8 @@ Who merges the bump? If services own their components end to end, the Magic way,
 
 It's not as bad as it sounds. With automated bumps, most of Registry's releases reach production in the time it takes the gateway pipeline to run. The gateway team steps in only for major versions, or when the build or the tests fail.
 
+Dependencies flow the other way too. Registry's handlers don't compile against nothing: they reference ServiceComposer, and in a real-world system, usually an SDK the gateway team publishes, with the base classes, the helpers, and the conventions every handler must follow. The back office is no different. Innsane describes the panel contract in a comment at the top of the page's script, which is fine for a demo; a real back office would ship it as a package, with the types and helpers a panel builds against. The host's SDK is a package like any other, so SemVer applies to it as well. A minor version adds something services can adopt whenever they want. A major version is the expensive one: every service has to move to it before the host can drop the old one, so the host has to support both for a while. It's expand, then contract, again, at the scale of every team.
+
 ### Loading assemblies at startup
 
 Another option is for the gateway to load handlers at startup from a folder, instead of compiling them in. Each service publishes its handlers as an artifact, for example an OCI image with only the assemblies, and the gateway's pods mount them, for example with init containers.
