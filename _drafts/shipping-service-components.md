@@ -137,8 +137,9 @@ That's Mark's question. The gateway is a container image. Registry's handlers ar
 
 Registry publishes its handlers as a NuGet package. The gateway references it, at a specific version. When Registry releases, something bumps the reference in the gateway repository: a person, or a bot like Dependabot or Renovate. The pull request builds a new image, and the gateway's pipeline deploys it.
 
-<!-- TODO: does the gateway team review and merge bumps, or does an automerge rule do it? -->
-It's not as bad as it sounds. With automated bumps, Registry's release reaches production in the time it takes the gateway pipeline to run. The gateway team doesn't have to do anything unless the build or the tests fail.
+Who merges the bump? If services own their components end to end, the Magic way, the version number has to carry the answer, and that means following [SemVer](https://semver.org) strictly. It gives each team a way to signal how risky a release is. A patch or a minor version says the change is backward compatible: the bump can go to production with automated checks only, merging on its own once the build and the tests pass. A major version says something can break: the bump waits for a person, and for more thorough testing. Bots like Renovate can enforce exactly that rule, automerging some kinds of updates and not others.
+
+It's not as bad as it sounds. With automated bumps, most of Registry's releases reach production in the time it takes the gateway pipeline to run. The gateway team steps in only for major versions, or when the build or the tests fail.
 
 ### Loading assemblies at startup
 
