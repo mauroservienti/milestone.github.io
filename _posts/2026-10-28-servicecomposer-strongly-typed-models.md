@@ -8,6 +8,8 @@ tags:
 - soa
 - viewmodel-composition
 series: view-model-composition
+update_date: 2026-12-04
+update_note: Updated the snippets to use request context parameters, available in ServiceComposer 6.1.
 ---
 
 When dealing with HTTP requests and responses, we usually deal with two different models: the request and the response models. The request model represents the incoming data; it could be the HTTP Post request body, the incoming form collection, a set of query string elements, elements from the matching route, request headers, or a combination.
@@ -24,12 +26,12 @@ Let's look at an example. In ServiceComposer, we can define two [contract-less c
 
 ```csharp
 [CompositionHandler]
-class SalesProductInfo(IHttpContextAccessor httpContextAccessor)
+class SalesProductInfo
 {
     [HttpGet("/product/{id}")]
-    public Task GetProductInfo(string id)
+    public Task GetProductInfo(string id, HttpRequest request)
     {
-        dynamic vm = httpContextAccessor.HttpContext.Request.GetComposedResponseModel();
+        dynamic vm = request.GetComposedResponseModel();
 
         vm.ProductId = id;
         vm.ProductPrice = 100;
@@ -43,12 +45,12 @@ And another one like:
 
 ```csharp
 [CompositionHandler]
-class MarketingProductInfo(IHttpContextAccessor httpContextAccessor)
+class MarketingProductInfo
 {
     [HttpGet("/product/{id}")]
-    public Task GetProductInfo()
+    public Task GetProductInfo(HttpRequest request)
     {
-        dynamic vm = httpContextAccessor.HttpContext.Request.GetComposedResponseModel();
+        dynamic vm = request.GetComposedResponseModel();
 
         vm.ProductName = "Sample product";
         vm.ProductDescription = "This is a sample product";
@@ -58,7 +60,7 @@ class MarketingProductInfo(IHttpContextAccessor httpContextAccessor)
 }
 ```
 
-> Contract-less composition handlers receive route values, query string parameters, and body payloads as method arguments. To access the composed response model, they rely on the `IHttpContextAccessor` service, which must be registered at startup using `services.AddHttpContextAccessor()`.
+> Contract-less composition handlers receive route values, query string parameters, and body payloads as method arguments. Starting with ServiceComposer 6.1, they can also receive the current `HttpRequest`, `HttpContext`, `CancellationToken`, and `ICompositionContext` as [request context parameters](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/main/docs/contract-less-composition-requests-handlers.md#request-context-parameters), recognized by type with no attribute. With the request at hand, handlers access the composed response model directly, with no need to inject `IHttpContextAccessor`.
 
 Both handlers compose data for the same route, `/product/{id}`; as you can see from the presented snippets, they share the same model. The model is a C# dynamic object, and each request handler appends its properties.
 
@@ -97,12 +99,12 @@ ServiceComposer will invoke the view model factory before invoking the presented
 
 ```csharp
 [CompositionHandler]
-class MarketingProductInfo(IHttpContextAccessor httpContextAccessor)
+class MarketingProductInfo
 {
     [HttpGet("/product/{id}")]
-    public Task GetProductInfo()
+    public Task GetProductInfo(HttpRequest request)
     {
-        var vm = httpContextAccessor.HttpContext.Request.GetComposedResponseModel<ProductViewModel>();
+        var vm = request.GetComposedResponseModel<ProductViewModel>();
 
         vm.ProductName = "Sample product";
         vm.ProductDescription = "This is a sample product";
@@ -163,12 +165,12 @@ Handlers ask for the interface they own, not for the concrete view model:
 
 ```csharp
 [CompositionHandler]
-class MarketingProductInfo(IHttpContextAccessor httpContextAccessor)
+class MarketingProductInfo
 {
     [HttpGet("/product/{id}")]
-    public Task GetProductInfo()
+    public Task GetProductInfo(HttpRequest request)
     {
-        var vm = httpContextAccessor.HttpContext.Request.GetComposedResponseModel<IMarketingProductViewModel>();
+        var vm = request.GetComposedResponseModel<IMarketingProductViewModel>();
 
         vm.ProductName = "Sample product";
         vm.ProductDescription = "This is a sample product";
@@ -219,7 +221,7 @@ The concrete view model is what forces the composition host to change every time
 By default, the ServiceComposer view model is an `ExpandoObject`, a dynamic object that, under the hood, is a dictionary of property names and values. .NET can generate, at runtime, an object implementing a given interface whose property getters and setters read from and write to that dictionary. That's what `System.Reflection.DispatchProxy` is for. Each handler could then ask for the interface it owns, without any view model factory or concrete class involved:
 
 ```csharp
-var vm = httpContextAccessor.HttpContext.Request.GetComposedResponseModel<IMarketingProductViewModel>();
+var vm = request.GetComposedResponseModel<IMarketingProductViewModel>();
 ```
 
 ServiceComposer doesn't support that today. I quickly prototyped it, and it works, so I opened [an issue to discuss adding it](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/issues/1079). It's an interesting trade-off.

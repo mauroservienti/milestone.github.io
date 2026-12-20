@@ -98,7 +98,7 @@ This is what I call a follow-the-money approach. The question is not "how do we 
 
 There's a catch, though: apologizing is a process, and someone has to design it. My tablet dealer had a rule but no plan for when the rule broke. The system couldn't take a late payment for a shipped order, so the business didn't apologize: it silently lost money.
 
-Accepting and apologizing also means commands don't fail. As I discussed in ["What if my command was rejected?"](https://milestone.topics.it/2023/06/27/reject-commands.html), a command that can't be rejected is a lot simpler to deal with in a distributed system. The user's intent is captured, and the system takes care of the consequences.
+Accepting and apologizing also means commands don't fail. As I discussed in ["What if my command was rejected?"](https://milestone.topics.it/2023/06/27/reject-commands.html), a command that can't be rejected is a lot simpler to deal with in a distributed system. The user's intent is captured, and the system takes care of the consequences. That's also why an HTTP endpoint doesn't need to do the work: it can accept the request, turn it into a message, and let the backend say no later, as I described in ["Should the HTTP endpoint do the work?"](https://milestone.topics.it/2026/12/22/heyi.html).
 
 A waitlist is a milder version of the same idea. When capacity runs out, the request is accepted anyway and filled later, from cancellations or expired reservations. If nothing frees up, the business says sorry.
 
