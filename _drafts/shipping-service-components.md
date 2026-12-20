@@ -127,7 +127,7 @@ The back office asks the server for the hotel page, and the server composes it f
 
 This moves the problem rather than solving it. The panel lives on the server now, in the composition gateway. That's the second host, and the second half of the question.
 
-> ["On ViewModel Composition and UI Composition"](https://milestone.topics.it/view-model-composition/2021/04/20/on-viewmodel-composition-and-ui-composition.html) goes deeper into the difference between composing data and composing UI.
+> ["On ViewModel Composition and UI Composition"](https://milestone.topics.it/2021/04/20/on-viewmodel-composition-and-ui-composition.html) goes deeper into the difference between composing data and composing UI.
 
 ## How do the handlers get into the gateway?
 
