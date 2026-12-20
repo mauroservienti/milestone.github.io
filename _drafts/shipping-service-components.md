@@ -22,7 +22,6 @@ tags:
 
 In ["How does the 4+1 architectural view model help shape distributed systems?"](https://milestone.topics.it/2027/02/02/four-plus-one-views.html), I wrote that how a service's user interface component gets into the application is a development view decision, and "a topic for another article." Famous last words.
 
-<!-- TODO: confirm we want to name the reader and link the comment thread. -->
 The same question showed up years earlier, in the comments of ["Let's get logical!"](https://milestone.topics.it/2022/01/25/lets-get-logical.html). Mark Phillips comes from microservices, where one container image ships one web app and its database schema. With logical services, one service's components end up in several hosts. In a Kubernetes world, we can't drop new DLLs into a running host: every image hosting the component must be rebuilt and redeployed. How does continuous delivery work, then?
 
 It's the same question, asked from two sides. The 4+1 article asked it about UI components. Mark asked it about back-end ones. Let's answer both, with one example.
