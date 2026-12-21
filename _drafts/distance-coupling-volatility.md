@@ -120,4 +120,4 @@ None of this replaces finding the right boundaries. It gives us words to explain
 
 ---
 
-<!-- TODO: pick a header image and add the Unsplash credit line here. -->
+Photo by <a href="https://unsplash.com/@diana_pole?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Diana Polekhina</a> on <a href="https://unsplash.com/photos/silver-and-black-necklace-on-yellow-textile-iUfusOthmgQ?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>
