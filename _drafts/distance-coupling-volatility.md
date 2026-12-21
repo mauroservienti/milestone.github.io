@@ -24,8 +24,6 @@ tags:
 
 My notes are full of article ideas. Some are a paragraph long. One was three words: "distance, coupling, volatility." No link, no context, and no memory of where it came from.
 
-<!-- TODO: confirm the hook, or replace it with how the note really came about. -->
-
 It turns out those three words are the dimensions of a model Vlad Khononov describes in [Balancing Coupling in Software Design](https://coupling.dev/). I had never heard of it, nor of connascence, the older idea it builds on. Reading about it felt familiar, though. It gives names to things this blog has been saying for years.
 
 In ["Back to Basics: service boundaries, autonomous components, and coupling"](https://milestone.topics.it/2023/05/17/back-to-basics-boundaries.html), I wrote that coupling isn't a problem in itself: it becomes one when the system keeps evolving. Then I moved on to autonomous components and never answered the obvious follow-up question. When exactly is coupling a problem?
