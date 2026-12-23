@@ -48,6 +48,8 @@ The more knowledge two components share, the more likely a change in one propaga
 - **Model:** Sales and Registry share the same `Hotel` model. They don't implement each other's rules, but they agree on what a hotel looks like.
 - **Contract:** Registry publishes a `HotelOnboarded` event carrying the hotel ID. Sales knows that the event exists and what's in it, nothing else.
 
+A subtle variation of model coupling comes from our eagerness, as developers, to reuse code. Sales and Registry both have a hotel with a name and an address, so we introduce a `HotelBase` class and let both inherit from it. We end up with model hierarchies that work in version one, and only in version one. As soon as Sales needs something Registry doesn't, the base class either grows to fit both or gets in the way of both.
+
 ### Distance: how far apart are they?
 
 Distance is the cost of a change that crosses components. Two methods in the same class are close: one commit changes both. Two namespaces are a bit farther apart. Two services are far, and two systems are farther still.
