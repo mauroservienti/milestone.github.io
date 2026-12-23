@@ -6,6 +6,7 @@ synopsis: "Coupling isn't bad in itself: nothing works without it. It becomes a 
 header_image: /img/posts/distance-coupling-volatility/header.jpg
 related:
 - 2023-05-17-back-to-basics-boundaries.md
+- 2026-12-16-finding-service-boundaries.md
 - 2021-03-10-not-all-changes-are-born-equal.md
 - 2024-02-16-events-magic.md
 - 2022-01-25-lets-get-logical.md
@@ -121,7 +122,7 @@ By the formula, that's strong and far, which is exactly the tight-coupling box. 
 
 Coupling isn't good or bad. It's a cost, and the three dimensions tell us when we pay it. Components that share a lot of knowledge should live close together. Components that live far apart should share little. And when something doesn't change, the rules relax.
 
-None of this replaces finding the right boundaries. It gives us words to explain why a boundary is wrong, which is half of the battle when convincing a team to move it.
+None of this replaces [finding the right boundaries](https://milestone.topics.it/2026/12/16/finding-service-boundaries.html). It gives us words to explain why a boundary is wrong, which is half of the battle when convincing a team to move it.
 
 ---
 
