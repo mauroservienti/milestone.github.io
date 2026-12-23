@@ -87,11 +87,11 @@ Then volatility steps in. If a component isn't expected to change, the imbalance
 
 Yes, and that's what I like about it. Many rules this blog keeps repeating fit in one of those four boxes.
 
-"What changes together stays together" is strong and close. Services sharing only IDs and a few events, as in ["Back to Basics: who owns the data?"](https://milestone.topics.it/2026/11/09/back-to-basics-data-ownership.html), is weak and far. A distributed monolith is strong and far: services that share models, databases, or business rules, deployed and owned separately.
+"What changes together stays together" is _strong and close_. Services sharing only IDs and a few events, as in ["Back to Basics: who owns the data?"](https://milestone.topics.it/2026/11/09/back-to-basics-data-ownership.html), is _weak and far_. A distributed monolith is _strong and far_: services that share models, databases, or business rules, deployed and owned separately.
 
 The model also maps neatly onto logical and physical architecture, from ["Let's get logical!"](https://milestone.topics.it/2022/01/25/lets-get-logical.html). Logical boundaries decide integration strength: what each service knows about the others. Physical decisions decide distance: what's deployed where, and who owns it.
 
-That's why distributing first is risky, as I argued in ["What I'm sure of is that it's distributed last"](https://milestone.topics.it/2026/11/05/distributed-last.html). Distribution increases distance. If the logical boundaries are still wrong, integration strength stays high, and we've just moved from strong and close to strong and far. Same knowledge, more expensive changes.
+That's why distributing first is risky, as I argued in ["What I'm sure of is that it's distributed last"](https://milestone.topics.it/2026/11/05/distributed-last.html). Distribution increases distance. If the logical boundaries are still wrong, integration strength stays high, and we've just moved from _strong and close_ to _strong and far_. Same knowledge, more expensive changes.
 
 The same goes for events. In ["Someone says event, and magically, coupling goes away"](https://milestone.topics.it/2024/02/16/events-magic.html), I wrote that events are often used as a hammer to dismantle coupling. An event carrying the whole `Order` is model coupling, whatever the transport. Messaging can increase distance; it doesn't lower strength by itself.
 
@@ -107,7 +107,7 @@ It also tells us where to spend design effort. The core domain is the most volat
 
 The model accounts for runtime dependencies, too: a synchronous call makes two components behave as if they were closer, or more entangled, than their code suggests. In [ADSD](https://milestone.topics.it/2027/02/25/adsd-resources.html) terms, though, I find it useful to keep temporal coupling separate. Two services exchanging a small, stable contract over a synchronous call look balanced on paper: weak strength, long distance. When the called service is down, the caller is down too. The same goes for spatial coupling, which I wrote about in ["Where we're going, we don't need service discovery"](https://milestone.topics.it/2022/03/12/where-we-are-going.html).
 
-Platform coupling is another. Say the legacy component is a VB6 application, and our .NET Framework application talks to it through a COM library. Nobody touches the VB6 code, so by volatility alone the coupling is harmless. Then we want to move to modern .NET, and the COM dependency might block the migration. The component that never changes gets to decide when we can change. Low volatility on one side doesn't help when the other side is the one that needs to move.
+Platform coupling is another. Say our application talks to a physical device through the .NET Framework library that ships with it. The library never changes, so by volatility alone the coupling is harmless. Then we want to move to modern .NET, and there's no modern .NET version of the library. The component that never changes gets to decide when we can change. Low volatility on one side doesn't help when the other side is the one that needs to move.
 
 Knowledge is one way to be coupled. Time, location, and platform are others. Time and location hurt at runtime; platform hurts when we try to move. None of them shows up if we only look at what the code knows.
 
