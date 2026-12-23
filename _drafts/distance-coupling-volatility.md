@@ -70,7 +70,7 @@ Volatility is mostly a business property. The core of the business, the part tha
 
 The model combines the three dimensions in a single expression:
 
-```
+```text
 BALANCE = (STRENGTH XOR DISTANCE) OR NOT VOLATILITY
 ```
 
@@ -81,7 +81,7 @@ That might look cryptic; let's dissect it. Strength and distance should move in 
 - **Strong and far:** tight coupling. Every change crosses a long distance, and it's expensive every time.
 - **Weak and close:** low cohesion. Unrelated things live together, and we pay for the proximity without getting anything back.
 
-Then volatility steps in. If a component isn't expected to change, the imbalance doesn't hurt. A legacy system nobody touches can be as tightly coupled as it likes.
+Then volatility steps in. If a component isn't expected to change, the imbalance doesn't hurt. A legacy system nobody touches can be as tightly coupled as it likes, at least as far as knowledge goes.
 
 ## Haven't we heard this before?
 
@@ -107,7 +107,9 @@ It also tells us where to spend design effort. The core domain is the most volat
 
 The model accounts for runtime dependencies, too: a synchronous call makes two components behave as if they were closer, or more entangled, than their code suggests. In [ADSD](https://milestone.topics.it/2027/02/25/adsd-resources.html) terms, though, I find it useful to keep temporal coupling separate. Two services exchanging a small, stable contract over a synchronous call look balanced on paper: weak strength, long distance. When the called service is down, the caller is down too. The same goes for spatial coupling, which I wrote about in ["Where we're going, we don't need service discovery"](https://milestone.topics.it/2022/03/12/where-we-are-going.html).
 
-Knowledge is one way to be coupled. Time and location are others, and they hurt at runtime, not when we change the code.
+Platform coupling is another. Say the legacy component is a VB6 application, and our .NET Framework application talks to it through a COM library. Nobody touches the VB6 code, so by volatility alone the coupling is harmless. Then we want to move to modern .NET, and the COM dependency might block the migration. The component that never changes gets to decide when we can change. Low volatility on one side doesn't help when the other side is the one that needs to move.
+
+Knowledge is one way to be coupled. Time, location, and platform are others. Time and location hurt at runtime; platform hurts when we try to move. None of them shows up if we only look at what the code knows.
 
 ## Back to the hotel components
 
