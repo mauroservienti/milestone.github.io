@@ -33,7 +33,7 @@ In ["Back to Basics: service boundaries, autonomous components, and coupling"](h
 
 No. A system with zero coupling is a set of components that don't work together. That's not a system; it's a collection.
 
-Coupling is a measure, not a defect, and sometimes we want more of it. In ["Not all changes are born equal"](https://milestone.topics.it/2021/03/10/not-all-changes-are-born-equal.html), I used logging as an example. A component that lets users plug in their own logging library depends on a logging interface, not on a specific implementation. That decouples it from the implementation, but the component must still be coupled to the interface: if it weren't, it wouldn't be logging at all. The interface doesn't remove the coupling; it picks what the component is coupled to.
+Coupling is a measure, not a defect, and sometimes we want more of it. In ["Not all changes are born equal"](https://milestone.topics.it/2021/03/10/not-all-changes-are-born-equal.html), I used logging as an example. An application that depends on a logging interface, rather than on a specific logging library, is decoupled from the library. It still needs to be coupled to the logging interface, though: otherwise, it's not logging.
 
 Components must share some knowledge to cooperate. The question is how much, between which components, and how often that knowledge changes. Those are the three dimensions.
 
