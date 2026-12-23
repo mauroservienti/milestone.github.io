@@ -25,7 +25,9 @@ tags:
 
 My notes are full of article ideas. Some are a paragraph long. A very old one was three words: "distance, coupling, volatility." No link, no context, and no memory of where it came from.
 
-It turns out those three words are the dimensions of a model Vlad Khononov describes in [Balancing Coupling in Software Design](https://coupling.dev/). I had never heard of it, nor of connascence, the older idea it builds on. Reading about it felt familiar, though. It gives names to things this blog has been saying for years.
+It turns out those three words are the dimensions of a model Vlad Khononov describes in [Balancing Coupling in Software Design](https://coupling.dev/). I had never heard of it, nor of connascence. Reading about it felt familiar, though. It gives names to things this blog has been saying for years.
+
+> Khononov builds on [connascence](https://en.wikipedia.org/wiki/Connascence), introduced by Meilir Page-Jones in the nineties. Connascence classifies dependencies by strength, locality, and degree, and comes with a rule of thumb: the farther apart two elements are, the weaker their connascence should be.
 
 In ["Back to Basics: service boundaries, autonomous components, and coupling"](https://milestone.topics.it/2023/05/17/back-to-basics-boundaries.html), I wrote that coupling isn't a problem in itself: it becomes one when the system keeps evolving. Then I moved on to autonomous components and never answered the obvious follow-up question. When exactly is coupling a problem?
 
@@ -63,8 +65,6 @@ Distance and knowledge also affect each other. The farther apart two components 
 A component that never changes can share all the knowledge it wants. Nothing propagates if nothing changes.
 
 Volatility is mostly a business property. The core of the business, the part that sets it apart from competitors, changes all the time. Supporting parts and generic parts, the ones we could buy off the shelf, change much less.
-
-> Khononov builds on [connascence](https://en.wikipedia.org/wiki/Connascence), introduced by Meilir Page-Jones in the nineties. Connascence classifies dependencies by strength, locality, and degree, and comes with a rule of thumb: the farther apart two elements are, the weaker their connascence should be.
 
 ## When is it balanced?
 
