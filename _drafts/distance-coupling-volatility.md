@@ -6,6 +6,7 @@ synopsis: "Coupling isn't bad in itself: nothing works without it. It becomes a 
 header_image: /img/posts/distance-coupling-volatility/header.jpg
 related:
 - 2023-05-17-back-to-basics-boundaries.md
+- 2021-03-10-not-all-changes-are-born-equal.md
 - 2024-02-16-events-magic.md
 - 2022-01-25-lets-get-logical.md
 - 2026-11-05-distributed-last.md
@@ -22,7 +23,7 @@ tags:
 - logical-vs-physical
 ---
 
-My notes are full of article ideas. Some are a paragraph long. One was three words: "distance, coupling, volatility." No link, no context, and no memory of where it came from.
+My notes are full of article ideas. Some are a paragraph long. A very old one was three words: "distance, coupling, volatility." No link, no context, and no memory of where it came from.
 
 It turns out those three words are the dimensions of a model Vlad Khononov describes in [Balancing Coupling in Software Design](https://coupling.dev/). I had never heard of it, nor of connascence, the older idea it builds on. Reading about it felt familiar, though. It gives names to things this blog has been saying for years.
 
@@ -31,6 +32,8 @@ In ["Back to Basics: service boundaries, autonomous components, and coupling"](h
 ## Is coupling bad?
 
 No. A system with zero coupling is a set of components that don't work together. That's not a system; it's a collection.
+
+Coupling is a measure, not a defect, and sometimes we want more of it. In ["Not all changes are born equal"](https://milestone.topics.it/2021/03/10/not-all-changes-are-born-equal.html), I used logging as an example. A component that lets users plug in their own logging library depends on a logging interface, not on a specific implementation. That decouples it from the implementation, but the component must still be coupled to the interface: if it weren't, it wouldn't be logging at all. The interface doesn't remove the coupling; it picks what the component is coupled to.
 
 Components must share some knowledge to cooperate. The question is how much, between which components, and how often that knowledge changes. Those are the three dimensions.
 
