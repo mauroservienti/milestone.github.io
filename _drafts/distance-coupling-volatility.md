@@ -56,6 +56,8 @@ Distance is the cost of a change that crosses components. Two methods in the sam
 
 Distance isn't only about code. Two services owned by different teams are farther apart than two services owned by the same team, because changing both means coordinating people, not only commits.
 
+Distance and knowledge also affect each other. The farther apart two components are, the harder it is to keep in mind why they're coupled. Two methods in the same class sit on the same screen, and the reason one depends on the other is right there. Two services in different repositories, owned by different teams, share knowledge that nobody sees in one place. The coupling stays, but the memory of why it exists fades. Distance doesn't only make a change expensive; it makes it surprising.
+
 ### Volatility: how often do they change?
 
 A component that never changes can share all the knowledge it wants. Nothing propagates if nothing changes.
