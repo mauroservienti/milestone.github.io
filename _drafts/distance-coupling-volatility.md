@@ -105,8 +105,6 @@ It also tells us where to spend design effort. The core domain is the most volat
 
 ## What doesn't fit in the boxes?
 
-<!-- TODO: this section is the critical take. Keep it, change it, or drop it. -->
-
 The model accounts for runtime dependencies, too: a synchronous call makes two components behave as if they were closer, or more entangled, than their code suggests. In [ADSD](https://milestone.topics.it/2027/02/25/adsd-resources.html) terms, though, I find it useful to keep temporal coupling separate. Two services exchanging a small, stable contract over a synchronous call look balanced on paper: weak strength, long distance. When the called service is down, the caller is down too. The same goes for spatial coupling, which I wrote about in ["Where we're going, we don't need service discovery"](https://milestone.topics.it/2022/03/12/where-we-are-going.html).
 
 Knowledge is one way to be coupled. Time and location are others, and they hurt at runtime, not when we change the code.
