@@ -13,6 +13,8 @@ related:
 - 2021-04-20-on-viewmodel-composition-and-ui-composition.md
 - 2027-01-13-searching-paging-and-sorting.md
 - 2026-12-22-heyi.md
+resources:
+- "[Service boundaries in the UI](https://bloggingabout.net/2026/12/24/service-boundaries-in-the-ui/) by [Dennis van der Stelt](https://bloggingabout.net/): each service's UI components compiled into one website, with IT/Ops owning the composition gateway and Branding owning the shell"
 tags:
 - soa
 - distributed-systems
