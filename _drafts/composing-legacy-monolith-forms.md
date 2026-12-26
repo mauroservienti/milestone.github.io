@@ -19,8 +19,6 @@ tags:
 - architecture
 ---
 
-<!-- TODO: header image (1280x720) and photo credit -->
-
 ["Evolving a legacy monolith: carving out services with the SQL Server transport and ServiceComposer"](https://milestone.topics.it/2027/03/10/evolving-a-legacy-monolith.html) ended its UI section with a promise. Composing Shipping's data into the monolith's pages is half of the story. The checkout form is the other half, and it "deserves its own post."
 
 Here it is.
@@ -226,3 +224,7 @@ Composing data is the easy half. A service owns a capability only when it owns t
 The hard part isn't rendering. It's what used to be a single write becoming two. While the database is shared, a transaction scope hides the problem. Like the shared database, it's a bridge, not a destination: once Shipping moves out, messaging takes over.
 
 And the customer? They still see one form, one button, and one confirmation page. As it should be. 😉
+
+---
+
+Photo by <a href="https://unsplash.com/@kozumel?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Camilo Rueda López</a> on <a href="https://unsplash.com/photos/a-close-up-of-a-stack-of-papers-3CLPBgNuX40?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText">Unsplash</a>
