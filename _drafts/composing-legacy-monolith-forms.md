@@ -60,6 +60,10 @@ Today, the checkout view looks more or less like the following:
 
 A single text area, because the column is a single `nvarchar(500)`. I've seen worse. 😅
 
+Once, I met a `City2` column. A second line for the city, whatever that means? Nope. What it contained depended on the version of the software that wrote the row, and none of those versions ever stored anything city-related in it. 😵‍💫
+
+That's what happens when nobody owns the data: a column ends up meaning whatever the latest change needed it to mean.
+
 The monolith owns the page. It decides the layout, the order of the sections, and where the button goes. What it shouldn't own anymore is the content of the shipping address section. That's a [UI composition](https://milestone.topics.it/2021/04/20/on-viewmodel-composition-and-ui-composition.html) problem: the page is a shell, and a service renders a fragment of it.
 
 With Razor, the least invasive tool is a view component. Shipping ships one in a Razor class library:
