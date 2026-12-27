@@ -9,6 +9,7 @@ calendar:
   start: "2026-06-19"
 sessions:
 - title: "Keynote — Working? For whom, and for how long?"
+  recording: https://vimeo.com/1207108368
   speakers:
   - name: "Mauro Servienti"
     profileurl: https://milestone.topics.it/about-me/
