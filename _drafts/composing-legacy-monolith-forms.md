@@ -221,7 +221,7 @@ class ChangeShippingAddressHandler(ShippingAddresses addresses)
 }
 ```
 
-There's no controller on that route, and there never will be. New features don't have to go through the monolith at all. Over time, the monolith's controllers have less and less to do, which is the whole idea. Eventually, the only reason to keep them is the view engine: MVC locates views by controller and action name, so the checkout page still needs a controller for Razor to find it. An empty one, whose actions do nothing but `return View();`, while the composition handlers fill in the model.
+There's no controller on that route, and there never will be. New features don't have to go through the monolith at all. Over time, the monolith's controllers have less and less to do, which is the whole idea. Eventually, the only reason to keep them is the view engine: MVC locates views by controller and action name, so the checkout page still needs a controller for Razor to find it. An empty one, whose actions do nothing but `return View();`, while the composition handlers fill in the model. If the view needs a strongly typed model, the action creates an empty one and returns `View(model)`: the controller then acts as the [view model factory](https://github.com/ServiceComposer/ServiceComposer.AspNetCore/blob/main/docs/composition-over-controllers.md), and the handlers compose into its model.
 
 ## Conclusion
 
