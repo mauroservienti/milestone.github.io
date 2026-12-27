@@ -12,10 +12,12 @@ related:
 - 2019-05-02-safety-first.md
 - 2026-11-17-controllers-to-servicecomposer.md
 - 2027-03-16-logical-services-physical-hosts.md
+- 2026-12-22-heyi.md
 tags:
 - soa
 - viewmodel-composition
 - ui-composition
+- nservicebus
 - architecture
 ---
 
@@ -157,45 +159,43 @@ Here's the uncomfortable part. The controller stores the order in its transactio
 
 The previous version of the code didn't have that problem: the address was a column in the same row. We split a single write into two. It's the same problem I described in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html), and the same answer applies first: ask the business whether the two writes must be atomic. This time, the answer is probably yes. An order without an address can't be shipped.
 
-The good news is that, for now, everything lives in the same database: the orders, Shipping's tables, and the queues. A single transaction can cover both writes. Composition over controllers runs as an endpoint filter, and endpoint filters added before it wrap both the controller action and the composition handlers. A filter can open a transaction scope, as follows:
+The good news is that, for now, everything lives in the same database: the orders, Shipping's tables, and the queues. A single transaction can cover both writes, and `OrderPlaced` too. Composition over controllers runs as an endpoint filter, and endpoint filters added before it wrap both the controller action and the composition handlers.
+
+That's exactly the shape [Heyi](https://github.com/mauroservienti/Heyi) needs. I introduced it in ["Should the HTTP endpoint do the work? Heyi: atomic web endpoints for NServiceBus"](https://milestone.topics.it/2026/12/22/heyi.html): it opens an NServiceBus transactional session around an endpoint, and commits it only if the endpoint succeeds. Wiring it in takes one line:
 
 ```csharp
 app.MapControllers()
-    .AddEndpointFilter(async (context, next) =>
-    {
-        if (!HttpMethods.IsPost(context.HttpContext.Request.Method))
-        {
-            return await next(context);
-        }
-
-        using var scope = new TransactionScope(
-            TransactionScopeOption.Required,
-            new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
-            TransactionScopeAsyncFlowOption.Enabled);
-
-        var result = await next(context);
-
-        if (result is not IStatusCodeHttpResult { StatusCode: >= 400 })
-        {
-            scope.Complete();
-        }
-
-        return result;
-    })
+    .WithTransactionalSession()
     .WithCompositionOverControllers();
+app.MapCompositionHandlers();
 ```
 
-If the controller or Shipping's handler throws, the scope is disposed without completing, and nothing is stored. If one of them returns an error, for example because Shipping rejects the address, the same happens. The connections opened by the controller and by Shipping's handler enlist in the ambient transaction, and so does `OrderPlaced`, because the SQL Server transport enlists in an open `TransactionScope`.
+`WithCompositionOverControllers()` goes last: ServiceComposer's filter must be the innermost one, so that Heyi's session wraps the controller action and Shipping's handler. The controller stores the order, and Shipping's handler stores the address, both on the session's connection and transaction. If either throws, or returns an error, for example because Shipping rejects the address, the session rolls back, and nothing is stored. The redirect at the end of the controller action is a success, so the session commits. Reads run without a session, so the `GET` routes don't change.
+
+The controller gets simpler too. In step one of the previous post, it opened its own `SqlTransaction` and passed it to the publish operation, so that `OrderPlaced` was atomic with the order. Now it publishes through Heyi's `IOutgoingMessages`, and the session takes care of the rest:
+
+```csharp
+[HttpPost("orders")]
+public async Task<IActionResult> PlaceOrder(PlaceOrderModel model)
+{
+    db.Orders.Add(new Order(model.OrderId, model.Items));
+    await messages.Publish(new OrderPlaced { OrderId = model.OrderId });
+
+    return RedirectToAction(nameof(Confirmation), new { id = model.OrderId });
+}
+```
+
+No connection, no transaction, and no `SaveChanges`: Heyi moves the request's `DbContext` onto the session's connection and transaction, and saves its changes right before committing.
 
 There are a few strings attached:
 
-- **The controller must use the ambient transaction.** In step one of the previous post, the controller opened its own `SqlTransaction` to publish `OrderPlaced` atomically with the order. With the scope in place, it must stop doing that and rely on the ambient transaction instead.
-- **Watch out for escalation.** Two connections in the same transaction scope, open at the same time, escalate to a distributed transaction. Opening and closing them one after the other, with the same connection string, keeps the transaction local.
-- **It lasts as long as the database is shared.** Once Shipping moves to its own database, a single local transaction can't cover both writes anymore.
+- **The monolith needs SQL persistence, with the outbox and the transactional session enabled.** Since step two, the monolith has its own queue, so it can process its own outbox. If it went back to being a send-only endpoint, it needs a [remote processor](https://docs.particular.net/nservicebus/transactional-session/#remote-processor).
+- **Data access must use the session's connection.** With EF Core, Heyi takes care of the `DbContext`. Plain ADO.NET code, like Shipping's `ShippingAddresses`, gets the connection and transaction from SQL persistence's `ISqlStorageSession`.
+- **Shipping's writes are atomic only while its tables share the database.** Once Shipping moves to its own database, its tables are out of the session's reach.
 
-<!-- TODO: verify the escalation rule against the current Microsoft.Data.SqlClient behavior before publishing -->
+<!-- TODO: double-check that ISqlStorageSession is the way to go for plain ADO.NET with Heyi, or whether Heyi offers something better -->
 
-The last one is the important one. The transaction is a transitional tool, exactly like sharing the database. When Shipping moves out, its handler stops writing to its tables directly, and sends a message to its back end instead. Sending is an insert into a queue table in the monolith's database, so it stays in the same transaction, for as long as the queues live there. After that, we're in ["Safety first!"](https://milestone.topics.it/2019/05/02/safety-first.html) territory: the whole request becomes a message, and the outbox takes care of the rest.
+The last one is less scary than it sounds, and that's where the session pays off twice. When Shipping moves out, its handler stops writing to its tables directly, and sends a message to its back end through `IOutgoingMessages` instead. The message is part of the session, so it's still atomic with the order, thanks to the outbox, wherever Shipping's data and the queues end up. Even on a different transport. It's the approach I described in ["Safety first!"](https://milestone.topics.it/2019/05/02/safety-first.html), without writing the plumbing by hand.
 
 ## Is every form a monolith's form?
 
@@ -221,7 +221,7 @@ There's no controller on that route, and there never will be. New features don't
 
 Composing data is the easy half. A service owns a capability only when it owns the whole interaction: the fields, the validation, the handling on submit, and the data. In a legacy monolith, we get there one fragment at a time. A view component renders Shipping's fields in the monolith's form, a composition handler takes Shipping's part of the post, and the monolith's controller does a little less.
 
-The hard part isn't rendering. It's what used to be a single write becoming two. While the database is shared, a transaction scope hides the problem. Like the shared database, it's a bridge, not a destination: once Shipping moves out, messaging takes over.
+The hard part isn't rendering. It's what used to be a single write becoming two. A transactional session around the controller and the composition handlers turns them back into one. While the database is shared, it covers Shipping's writes. Once Shipping moves out, it covers the messages that replace them.
 
 And the customer? They still see one form, one button, and one confirmation page. As it should be. 😉
 
