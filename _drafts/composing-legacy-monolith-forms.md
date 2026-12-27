@@ -184,6 +184,8 @@ The controller gets simpler too. In step one of the previous post, it opened its
 [HttpPost("orders")]
 public async Task<IActionResult> PlaceOrder(PlaceOrderModel model)
 {
+    // db (the monolith's DbContext) and messages (Heyi's IOutgoingMessages)
+    // are injected through the controller constructor
     db.Orders.Add(new Order(model.OrderId, model.Items));
     await messages.Publish(new OrderPlaced { OrderId = model.OrderId });
 
