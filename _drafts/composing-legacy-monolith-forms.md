@@ -161,7 +161,9 @@ Detecting the duplicate is the easy part. What to do about it is a longer story,
 
 Here's the uncomfortable part. The controller stores the order in its transaction and commits. Then Shipping's handler stores the address. If the handler fails, the order exists, and its address doesn't.
 
-The previous version of the code didn't have that problem: the address was a column in the same row. We split a single write into two. It's the same problem I described in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html), and the same answer applies first: ask the business whether the two writes must be atomic. This time, the answer is probably yes. An order without an address can't be shipped.
+The previous version of the code didn't have that problem: the address was a column in the same row. We split a single write into two. It's the same problem I described in ["From controllers to ServiceComposer, one route at a time"](https://milestone.topics.it/2026/11/17/controllers-to-servicecomposer.html), and the same answer applies first: ask the business.
+
+Not whether the two writes must be atomic, though. Atomicity is a technical concept. Asking about it gets either a puzzled look or a "yes, of course", and neither means much. Ask about the consequences instead: what happens if we end up with an order and no address? This time, the answer is easy: an order without an address can't be shipped. The two writes succeed or fail together.
 
 The good news is that, for now, everything lives in the same database: the orders, Shipping's tables, and the queues. A single transaction can cover both writes, and `OrderPlaced` too. Composition over controllers runs as an endpoint filter, and endpoint filters added before it wrap both the controller action and the composition handlers.
 
