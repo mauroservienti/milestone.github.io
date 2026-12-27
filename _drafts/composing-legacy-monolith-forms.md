@@ -155,7 +155,7 @@ Now everyone agrees on the ID before the form is even submitted. The controller 
 
 If the customer submits the form twice, both requests carry the same ID. That's a free bonus: the controller and Shipping's handler can detect the duplicate, rather than creating two orders.
 
-<!-- TODO: decide whether to keep the double-submit remark; it opens the idempotency topic, already covered in the deep dive -->
+Detecting the duplicate is the easy part. What to do about it is a longer story, which I told in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
 ## What if one of them fails?
 
