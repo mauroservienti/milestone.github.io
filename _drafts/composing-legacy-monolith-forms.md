@@ -198,10 +198,8 @@ No connection, no transaction, and no `SaveChanges`: Heyi moves the request's `D
 There are a few strings attached:
 
 - **The monolith needs SQL persistence, with the outbox and the transactional session enabled.** Since step two, the monolith has its own queue, so it can process its own outbox. If it went back to being a send-only endpoint, it needs a [remote processor](https://docs.particular.net/nservicebus/transactional-session/#remote-processor).
-- **Data access must use the session's connection.** With EF Core, Heyi takes care of the `DbContext`. Plain ADO.NET code, like Shipping's `ShippingAddresses`, gets the connection and transaction from SQL persistence's `ISqlStorageSession`.
+- **Data access must use the session's connection.** With EF Core, Heyi takes care of the `DbContext`. Plain ADO.NET code, like Shipping's `ShippingAddresses`, takes them from the transactional session: `session.SynchronizedStorageSession.SqlPersistenceSession()` exposes both. The connection exists only once the session is open, so it's read when the code runs, not when the class is constructed.
 - **Shipping's writes are atomic only while its tables share the database.** Once Shipping moves to its own database, its tables are out of the session's reach.
-
-<!-- TODO: double-check that ISqlStorageSession is the way to go for plain ADO.NET with Heyi, or whether Heyi offers something better -->
 
 The last one is less scary than it sounds, and that's where the session pays off twice. When Shipping moves out, its handler stops writing to its tables directly, and sends a message to its back end through `IOutgoingMessages` instead. The message is part of the session, so it's still atomic with the order, thanks to the outbox, wherever Shipping's data and the queues end up. Even on a different transport. It's the approach I described in ["Safety first!"](https://milestone.topics.it/2019/05/02/safety-first.html), without writing the plumbing by hand.
 
