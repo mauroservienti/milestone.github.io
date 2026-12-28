@@ -8,6 +8,8 @@ series: lifehacking-101
 tags:
 - time-management
 - self-organization
+update_date: 2026-12-28
+update_note: Added a note about switching from Pocket to Readwise Reader.
 ---
 
 I already wrote about how bad I am at to-do lists in ["I'm a procrastinator, I fail at to-do lists."](https://milestone.topics.it/2019/01/23/i-m-a-procrastinator-i-fail-at-to-do-lists.html).
@@ -43,6 +45,8 @@ However, if I follow my brain's hint and switch to another activity, the effort 
 For a couple of months, so it's probably too early for some conclusions, I started injecting filler activities between daily tasks. These are leisure activities that I enjoy doing and that I can pick up and put down in short bursts. That is, they don't require a lot of mental activity to start or to stop. For me, reading is an excellent filler activity. Building LEGO is another satisfactory one.
 
 I extensively use [Pocket](https://getpocket.com) as the tool to keep track of all the articles I want to read. I carefully tag articles that I continuously store. I tend to read about everything except technology; if you could look at my tags, very few items are labeled as `technology` or `architecture`. My reading interests are mostly politics, economics, mindfulness, psychology, and art.
+
+> Pocket shut down in 2025. I now use [Readwise Reader](https://read.readwise.io/) the same way: I save and tag articles, and pick a couple of them between tasks.
 
 Whenever I need to switch to a different task, I merely open Pocket and select a couple or more articles to read, not more than 10 minutes or even less. 
 I keep an eye on the topics; I carefully select topics that are very distant from what I was doing right before and from what I'm going to do next. The result is two-fold:
