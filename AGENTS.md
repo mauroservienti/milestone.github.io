@@ -12,7 +12,12 @@ This is the source of [milestone.topics.it](https://milestone.topics.it), a Jeky
 ## Header images
 
 - `img/posts/<slug>/header.jpg`, 1280x720. To resize on macOS: `sips --resampleWidth 1280`, then `sips --cropToHeightWidth 720 1280` (sips has no quality flag).
-- Credit Unsplash photos at the end of the post: `Photo by <a href="...">Author</a> on <a href="...">Unsplash</a>`, with the links from the photo page.
+- Credit Unsplash photos at the end of the post, with the links from the photo page:
+
+  ```html
+  Photo by <a href="AUTHOR_URL">Author</a> on <a href="PHOTO_URL">Unsplash</a>
+  ```
+
 - The Optimize Images workflow pushes an "Optimize images [skip ci]" commit with the `.webp` version to the PR branch: pull before pushing again.
 
 ## Pull requests for articles

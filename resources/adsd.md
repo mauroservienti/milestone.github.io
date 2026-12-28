@@ -213,7 +213,7 @@ ADSD reframes domain modeling: model processes, not entities. Find the smallest 
 ADSD devotes significant time to the practical transition from a monolithic "big ball of mud" to SOA, using a phased approach.
 
 - [Live Q&A with Udi – Particular Software](https://particular.net/webinars/2020-live-qna-with-udi) — Udi answers questions about service boundaries, data ownership, and how to practically evolve existing systems. Addresses the tension between enterprise-level and system-level SOA.
-- [Azure & DevOps Podcast: Udi Dahan on Microservices – Episode 32](https://azuredevopspodcast.clear-measure.com/udi-dahan-on-microservices) — Udi's advice on moving from legacy monoliths to distributed systems without starting from scratch, including how big a microservice should really be.
+- [AI DevOps Podcast (formerly Azure & DevOps Podcast): Udi Dahan on Microservices – Episode 32](https://aidevopspodcast.clearmeasure.com/udi-dahan-on-microservices) — Udi's advice on moving from legacy monoliths to distributed systems without starting from scratch, including how big a microservice should really be.
 
 ### From milestone.topics.it — Distributed Systems Evolution Series
 
