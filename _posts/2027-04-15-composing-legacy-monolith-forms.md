@@ -183,6 +183,8 @@ The column starts nullable on purpose. Adding a `not null` column with a `newid(
 
 Shipping catches up the same way it got its copy of the addresses in the first place: a one-time update that joins its rows to `dbo.Orders` on the identity and copies the `Guid`. From then on, Shipping keys addresses by the `Guid`. The identity stays where it belongs, in the monolith, which can keep using it for whatever already relies on it, like the order numbers printed on old invoices.
 
+The events change too: `OrderPlaced` carried the identity, and its subscribers expect it. It carries both IDs for a while, until every subscriber has moved to the `Guid`.
+
 ## What if one of them fails?
 
 Here's the uncomfortable part. The controller stores the order in its transaction and commits. Then Shipping's handler stores the address. If the handler fails, the order exists, and its address doesn't.
