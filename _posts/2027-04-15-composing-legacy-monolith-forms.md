@@ -214,14 +214,26 @@ public async Task<IActionResult> PlaceOrder(PlaceOrderModel model)
 {
     // db (the monolith's DbContext) and messages (Heyi's IOutgoingMessages)
     // are injected through the controller constructor
-    db.Orders.Add(new Order(model.OrderId, model.Items));
-    await messages.Publish(new OrderPlaced { OrderId = model.OrderId });
+    var order = new Order(model.OrderId, model.Items);
+    db.Orders.Add(order);
+
+    // The identity exists only after the insert. Saving here still runs
+    // in the session's transaction, and nothing is committed yet.
+    await db.SaveChangesAsync();
+
+    await messages.Publish(new OrderPlaced
+    {
+        OrderId = model.OrderId,
+        // Transition only: subscribers that still expect the monolith's
+        // identity read it from here. It goes away once they all use OrderId.
+        LegacyOrderId = order.Id
+    });
 
     return RedirectToAction(nameof(Confirmation), new { id = model.OrderId });
 }
 ```
 
-No connection, no transaction, and no `SaveChanges`: Heyi moves the request's `DbContext` onto the session's connection and transaction, and saves its changes right before committing.
+No connection and no transaction: Heyi moves the request's `DbContext` onto the session's connection and transaction, and saves any pending changes right before committing. The explicit `SaveChangesAsync` is there only for the identity, and it goes away with `LegacyOrderId`.
 
 There are a few strings attached:
 
