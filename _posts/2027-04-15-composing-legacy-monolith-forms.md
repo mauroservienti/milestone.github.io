@@ -229,6 +229,9 @@ public async Task<IActionResult> PlaceOrder(PlaceOrderModel model)
         LegacyOrderId = order.Id
     });
 
+    // Redirecting with the Guid assumes the confirmation page, and whatever
+    // else receives this ID, already handles it. If not, keep redirecting
+    // with order.Id until they're ready for the switch.
     return RedirectToAction(nameof(Confirmation), new { id = model.OrderId });
 }
 ```
