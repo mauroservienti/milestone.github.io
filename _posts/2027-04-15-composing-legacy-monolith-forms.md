@@ -159,6 +159,30 @@ If the customer submits the form twice, both requests carry the same ID. That's 
 
 Detecting the duplicate is the easy part. What to do about it is a longer story, which I told in ["Idempotent, you must be. A deep dive into idempotency"](https://milestone.topics.it/2026/11/26/idempotency-deep-dive.html).
 
+What about the orders placed before the change? They only have the identity, and Shipping's copy of their addresses, from the previous post, is keyed by it too. Yet they need a `Guid` as much as the new ones: a customer may want to change the shipping address of an order that hasn't shipped yet, and, as we'll see, that route takes the `Guid`.
+
+It's expand and contract again, and it happens before the checkout form changes:
+
+```sql
+-- 1. Expand: a nullable column, so existing rows and existing inserts don't break
+alter table dbo.Orders add OrderId uniqueidentifier null;
+
+-- 2. Backfill existing orders, in batches, to keep locks short
+while 1 = 1
+begin
+    update top (5000) dbo.Orders set OrderId = newid() where OrderId is null;
+    if @@rowcount = 0 break;
+end
+
+-- 3. Contract: once every row has one, enforce it
+alter table dbo.Orders alter column OrderId uniqueidentifier not null;
+create unique index IX_Orders_OrderId on dbo.Orders (OrderId);
+```
+
+The column starts nullable on purpose. Adding a `not null` column with a `newid()` default would fill every existing row in one go, locking the whole table while it does. In a legacy database, the `Orders` table is rarely small. Between the first and the second step, the monolith's code that inserts orders starts filling the column. If some code path that inserts orders was forgotten, the third step fails, loudly, and that's the point: like denying access before dropping a column, it turns a forgotten path into an error we can see.
+
+Shipping catches up the same way it got its copy of the addresses in the first place: a one-time update that joins its rows to `dbo.Orders` on the identity and copies the `Guid`. From then on, Shipping keys addresses by the `Guid`. The identity stays where it belongs, in the monolith, which can keep using it for whatever already relies on it, like the order numbers printed on old invoices.
+
 ## What if one of them fails?
 
 Here's the uncomfortable part. The controller stores the order in its transaction and commits. Then Shipping's handler stores the address. If the handler fails, the order exists, and its address doesn't.
