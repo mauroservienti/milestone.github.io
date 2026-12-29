@@ -109,6 +109,8 @@ The fields are prefixed. Two services rendering a `City` field into the same for
 
 Shipping pre-fills the form with the last address the customer used. That's a feature the monolith never had, and adding it required no change to the monolith. That's what owning a capability looks like.
 
+What didn't move is the styling and the client-side behavior. The fields still pick up the monolith's stylesheets, and any JavaScript the checkout page already loads keeps working on them. There's no need to move everything at once: CSS and scripts can stay in the monolith for now. When Shipping's fields need something the monolith doesn't have, the Razor class library can ship its own assets as static web assets, and they move then.
+
 > The view component is part of Shipping's codebase, but it's deployed with the monolith's web application, like the composition handlers from the previous post. Logical ownership and physical deployment are different things. I wrote about that in ["Logical services, physical hosts: composing a service's UI and handlers into someone else's application"](https://milestone.topics.it/2027/03/16/logical-services-physical-hosts.html).
 
 ## Where does the form post?
