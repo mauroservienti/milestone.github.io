@@ -193,27 +193,31 @@ All the options so far treat every message the same way. They know the exception
 
 Let's say the messages export invoices to the accounting system. An invoice that reaches accounting two hours late is fine. An invoice that misses the month-end closing is not fine, and someone in finance needs to know. That's a business rule, and business rules over time are what sagas are for.
 
-A saga can own the export of each invoice. It asks the integration endpoint to export the invoice. If the vendor is unavailable, the integration endpoint replies saying so instead of failing, and the saga decides what to do:
+A saga can own the export of each invoice. A first attempt could look like this: the saga asks the integration endpoint to export the invoice; if the vendor is unavailable, the integration endpoint replies saying so, and the saga requests a timeout and tries again 30 minutes later. When the deadline gets close, it raises the alarm.
+
+It works, but look at what happens during a long outage. A thousand invoices means a thousand saga instances, each one calling the vendor every 30 minutes. That's the thousand pointless calls again, with a saga in front.
+
+What about the monitoring endpoint publishing a `VendorBackOnline` event, so all waiting sagas retry at once? It's tempting, but a saga instance is found by correlation, and an event with no invoice ID in it doesn't correlate to any of them. Something would have to keep track of every waiting invoice and send one message per invoice. That's a second buffer, and we already have one: the integration endpoint input queue.
+
+Let's split the responsibilities instead. The integration endpoint owns retrying: its handler fails when the vendor is unavailable, and [rate limiting](#stop-trying-so-hard) turns a thousand waiting exports into one call a minute. When an export succeeds, rate limiting ends, and the queue drains by itself. That's the "vendor is back online" event, for free. The saga owns only the business decision:
 
 ```csharp
 class InvoiceExportPolicy : Saga<InvoiceExportData>,
     IAmStartedByMessages<InvoiceIssued>,
     IHandleMessages<InvoiceExported>,
-    IHandleMessages<VendorUnavailable>,
-    IHandleTimeouts<RetryExport>
+    IHandleTimeouts<ClosingDeadlineApproaching>
 {
     protected override void ConfigureHowToFindSaga(SagaPropertyMapper<InvoiceExportData> mapper)
     {
         mapper.MapSaga(saga => saga.InvoiceId)
             .ToMessage<InvoiceIssued>(msg => msg.InvoiceId)
-            .ToMessage<InvoiceExported>(msg => msg.InvoiceId)
-            .ToMessage<VendorUnavailable>(msg => msg.InvoiceId);
+            .ToMessage<InvoiceExported>(msg => msg.InvoiceId);
     }
 
     public async Task Handle(InvoiceIssued message, IMessageHandlerContext context)
     {
-        Data.ClosingDeadline = message.ClosingDeadline;
         await context.Send(new ExportInvoice { InvoiceId = Data.InvoiceId });
+        await RequestTimeout<ClosingDeadlineApproaching>(context, message.ClosingDeadline.AddHours(-4));
     }
 
     public Task Handle(InvoiceExported message, IMessageHandlerContext context)
@@ -222,27 +226,16 @@ class InvoiceExportPolicy : Saga<InvoiceExportData>,
         return Task.CompletedTask;
     }
 
-    public async Task Handle(VendorUnavailable message, IMessageHandlerContext context)
+    public Task Timeout(ClosingDeadlineApproaching state, IMessageHandlerContext context)
     {
-        if (DateTime.UtcNow.AddHours(4) > Data.ClosingDeadline && !Data.FinanceNotified)
-        {
-            Data.FinanceNotified = true;
-            await context.Publish(new InvoiceExportAtRisk { InvoiceId = Data.InvoiceId });
-        }
-
-        await RequestTimeout<RetryExport>(context, TimeSpan.FromMinutes(30));
-    }
-
-    public Task Timeout(RetryExport state, IMessageHandlerContext context)
-    {
-        return context.Send(new ExportInvoice { InvoiceId = Data.InvoiceId });
+        return context.Publish(new InvoiceExportAtRisk { InvoiceId = Data.InvoiceId });
     }
 }
 ```
 
-The saga retries every 30 minutes for as long as it takes. When the closing deadline gets close, it publishes `InvoiceExportAtRisk`, and whoever subscribes, for example, a handler notifying finance, takes over the conversation with humans. Nothing reaches the error queue because nothing is an error: the vendor being down is a business situation, and the saga handles it as one.
+The saga sends the export once and sets a single timeout, four hours before the closing deadline. The integration endpoint replies with `InvoiceExported` when it succeeds, and the saga completes; the timeout then finds no saga and is ignored. If the timeout fires first, the saga publishes `InvoiceExportAtRisk`, and whoever subscribes, for example, a handler notifying finance, takes over the conversation with humans.
 
-<!-- TODO: the saga is per invoice, so a long outage means many saga instances retrying every 30 minutes, each one calling the vendor. Should the post mention combining it with rate limiting on the integration endpoint, or a VendorBackOnline event, published by the monitoring endpoint, to retry all waiting exports at once instead of polling? -->
+The vendor being down is a business situation, and the saga handles it as one. The saga doesn't care why the export is late. Even if an export ends up in the error queue after the integration endpoint gives up, the timeout still fires, and finance still hears about it.
 
 > More on failures as business situations in ["Businesses don't fail, they make mistakes"](https://milestone.topics.it/2019/09/10/businesses-dont-fail-they-make-mistakes.html).
 
@@ -261,7 +254,7 @@ The options, from the least to the most design:
 - **A custom check**, which doesn't fix anything but tells people what's going on.
 - **A saga**, which knows the business case and decides what the delay means.
 
-There is no silver bullet. Pick the least design that handles the outage you actually have. In many cases, rate limiting in a dedicated endpoint, plus a custom check, goes a long way. Reach for the saga when the business cares about the delay, not before.
+There is no silver bullet. Pick the least design that handles the outage you actually have. In many cases, rate limiting in a dedicated endpoint, plus a custom check, goes a long way. Add the saga on top of them when the business cares about the delay, not before.
 
 ---
 
