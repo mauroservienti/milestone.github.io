@@ -62,11 +62,12 @@ We can introduce a [custom recoverability policy](https://docs.particular.net/ns
 ```csharp
 RecoverabilityAction IntegrationRetryPolicy(RecoverabilityConfig config, ErrorContext context)
 {
-    // Every ten minutes, for up to six hours
-    if (context.Exception is VendorUnavailableException
-        && context.DelayedDeliveriesPerformed < 36)
+    if (context.Exception is VendorUnavailableException)
     {
-        return RecoverabilityAction.DelayedRetry(TimeSpan.FromMinutes(10));
+        // Every ten minutes, for up to six hours, then give up
+        return context.DelayedDeliveriesPerformed < 36
+            ? RecoverabilityAction.DelayedRetry(TimeSpan.FromMinutes(10))
+            : RecoverabilityAction.MoveToError(config.Failed.ErrorQueue);
     }
 
     return DefaultRecoverabilityPolicy.Invoke(config, context);
@@ -76,7 +77,7 @@ var recoverability = endpointConfiguration.Recoverability();
 recoverability.CustomPolicy(IntegrationRetryPolicy);
 ```
 
-When the vendor is unavailable, the message is retried every ten minutes, for up to six hours. After that, or for any other failure, the default policy decides, and a message that's still failing ends up in the error queue.
+When the vendor is unavailable, the message is retried every ten minutes, for up to six hours. After that, it goes straight to the error queue: falling back to the default policy would first run another round of immediate retries against a vendor we already know is down. Any other failure follows the default policy.
 
 The limit isn't optional. The 24-hour rule belongs to the default policy: a custom policy that returns `DelayedRetry` without checking `DelayedDeliveriesPerformed` retries forever, and operators never hear about it. If we take over recoverability, deciding when to give up is our job too.
 
