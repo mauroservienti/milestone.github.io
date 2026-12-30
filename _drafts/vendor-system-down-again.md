@@ -52,7 +52,7 @@ Driving the failure means designing a system that heals itself. Can we make sure
 
 The first option is to configure delayed retries to cover the expected outage. If the vendor's maintenance window lasts two hours, we can space retries so the last one happens after more than two hours.
 
-There is a catch, and it's on purpose. NServiceBus caps the time between two consecutive delayed retries at 24 hours. Retrying for days would hide the failure from operators, who might need to act to honor a service level agreement. A message that keeps failing is information, and someone should see it.
+There is a catch, and it's on purpose. The default recoverability policy stops scheduling delayed retries once 24 hours have passed since the previous one, and moves the message to the error queue. Retrying for days would hide the failure from operators, who might need to act to honor a service level agreement. A message that keeps failing is information, and someone should see it.
 
 Stretching the retries also applies to every message the endpoint handles. A message failing because of a bug in our code gets the same long retries as one failing because the vendor is down. That's where a custom recoverability policy helps.
 
@@ -132,7 +132,7 @@ async Task Handle(ExportInvoice message, IMessageHandlerContext context)
 
 When the integration fails, the handler sends the message back to the same endpoint, [delayed](https://docs.particular.net/samples/delayed-delivery/#defer-message-handling) by the time the vendor suggested, or ten minutes if it didn't.
 
-The handler sees the message, so the delay can depend on what the message is about, too. However, from the endpoint's point of view, the message was handled successfully. Nothing failed, so nothing reaches operators. If the vendor is down for a week, the message bounces back and forth for a week, and nobody knows. That's precisely what the 24-hour cap on delayed retries is meant to prevent.
+The handler sees the message, so the delay can depend on what the message is about, too. However, from the endpoint's point of view, the message was handled successfully. Nothing failed, so nothing reaches operators. If the vendor is down for a week, the message bounces back and forth for a week, and nobody knows. That's precisely what the 24-hour rule on delayed retries is meant to prevent.
 
 ## Who's watching the vendor?
 
@@ -222,7 +222,7 @@ An offline vendor system is a transient error for a few minutes and an outage fo
 
 The options, from the least to the most design:
 
-- **Stretch the retries**, knowing they're capped at 24 hours, on purpose.
+- **Stretch the retries**, knowing the default policy gives up after 24 hours without a retry, on purpose.
 - **A custom recoverability policy** that only knows the exception.
 - **Automatic rate limiting**, in an endpoint dedicated to the integration.
 - **Catching and deferring**, which knows the message but hides the failure.
