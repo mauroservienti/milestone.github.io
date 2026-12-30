@@ -186,6 +186,8 @@ A custom check doesn't, by itself, change how messages are processed. It gives o
 
 As a bonus, ServiceControl publishes an event every time a custom check changes status, `CustomCheckFailed` and `CustomCheckSucceeded`. [Hikyaku](https://milestone.topics.it/2027/01/14/hikyaku.html) forwards those events to Zapier or any webhook, so "the accounting vendor is not responding" reaches people in their chat or on their phone, and "it's back" follows when it recovers. No one has to keep ServicePulse open to find out.
 
+> Since ServiceControl version 7, publishing these events is disabled by default. To publish them, set [`EnableExternalIntegrationsPublishing`](https://docs.particular.net/servicecontrol/servicecontrol-instances/configuration#host-settings-servicecontrolenableexternalintegrationspublishing) to `true` on the ServiceControl Error instance.
+
 People aren't the only possible subscribers, though. Nothing prevents the integration endpoint from [subscribing to the same ServiceControl events](https://docs.particular.net/servicecontrol/contracts) and knowing what the custom check knows:
 
 ```csharp
