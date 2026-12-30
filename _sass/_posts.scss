@@ -73,6 +73,39 @@
         margin-top: 2rem;
         margin-bottom: 0.5rem;
     }
+
+    // Keep linked headings clear of the fixed navbar
+    h2, h3, h4{
+        scroll-margin-top: 5rem;
+    }
+
+    // Section links added by scripts/heading-anchors.js
+    .heading-anchor{
+        margin-left: 0.4rem;
+        color: var(--site-grey-color, $grey-color);
+        text-decoration: none;
+        font-weight: 400;
+        opacity: 0;
+        transition: opacity 0.15s ease-in-out;
+    }
+
+    h2:hover .heading-anchor,
+    h3:hover .heading-anchor,
+    h4:hover .heading-anchor,
+    .heading-anchor:focus{
+        opacity: 1;
+    }
+
+    .heading-anchor:hover{
+        color: var(--site-brand-color, $brand-color);
+    }
+
+    // No hover on touch screens: keep the links faintly visible
+    @media (hover: none){
+        .heading-anchor{
+            opacity: 0.5;
+        }
+    }
 }
 
 .post-meta{
