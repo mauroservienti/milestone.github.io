@@ -63,7 +63,9 @@ We can introduce a [custom recoverability policy](https://docs.particular.net/ns
 ```csharp
 RecoverabilityAction IntegrationRetryPolicy(RecoverabilityConfig config, ErrorContext context)
 {
-    if (context.Exception is VendorUnavailableException)
+    // Every ten minutes, for up to six hours
+    if (context.Exception is VendorUnavailableException
+        && context.DelayedDeliveriesPerformed < 36)
     {
         return RecoverabilityAction.DelayedRetry(TimeSpan.FromMinutes(10));
     }
@@ -75,11 +77,11 @@ var recoverability = endpointConfiguration.Recoverability();
 recoverability.CustomPolicy(IntegrationRetryPolicy);
 ```
 
-When the vendor is unavailable, the message is retried every ten minutes. Any other failure follows the default policy.
+When the vendor is unavailable, the message is retried every ten minutes, for up to six hours. After that, or for any other failure, the default policy decides, and a message that's still failing ends up in the error queue.
+
+The limit isn't optional. The 24-hour rule belongs to the default policy: a custom policy that returns `DelayedRetry` without checking `DelayedDeliveriesPerformed` retries forever, and operators never hear about it. If we take over recoverability, deciding when to give up is our job too.
 
 A custom policy is a centralized solution. It reduces code duplication when many message handlers deal with the same vendor. However, the only thing it knows is the exception. It runs outside the incoming message context, and it can't easily tell which business case the failing message belongs to.
-
-<!-- TODO: the policy above retries every ten minutes with no upper limit. Should the post show how to stop after a while, using context.DelayedDeliveriesPerformed, and move the message to the error queue? -->
 
 There is another problem. If the vendor is down and our endpoint receives a thousand messages, it tries each one of them, and each one of them fails. That's a thousand pointless calls to a system that we already know is down, every ten minutes.
 
