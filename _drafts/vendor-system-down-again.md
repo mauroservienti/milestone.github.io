@@ -7,6 +7,7 @@ header_image: /img/posts/vendor-system-down-again/header.jpg
 related:
 - 2023-06-27-reject-commands.md
 - 2019-09-10-businesses-dont-fail-they-make-mistakes.md
+- 2027-01-14-hikyaku.md
 tags:
 - messaging
 - nservicebus
