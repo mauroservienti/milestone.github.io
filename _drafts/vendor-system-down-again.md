@@ -112,34 +112,36 @@ Rate limiting comes with a hard requirement, the same one pausing would have: it
 
 That's a design decision, not a configuration one. Give the integration its own endpoint, handling only the messages that talk to the vendor. Then rate limiting slows down exactly what's affected and nothing else. It's also a good idea regardless: what changes together stays together, and the vendor integration changes when the vendor changes.
 
-## Catch the error and defer the execution
+## Don't throw, defer
 
-Sometimes the handler knows more than the exception. For example, the vendor might return an error saying it's in maintenance until 6 PM. We can prevent recoverability from kicking in by catching the error ourselves, and defer the message to be processed later:
+An unavailable vendor isn't exceptional: it happens every month. So far, though, we've been turning it into an exception and letting recoverability deal with it. What if the vendor client never throws, and returns the vendor's response instead?
+
+For example, the vendor might respond with an HTTP 503 and a `Retry-After` header saying it's in maintenance until 6 PM. The client turns that into a result, and the handler decides what to do with it. There is no exception, so recoverability never kicks in:
 
 ```csharp
 async Task Handle(ExportInvoice message, IMessageHandlerContext context)
 {
-    try
-    {
-        await vendor.Export(message.InvoiceId, context.CancellationToken);
-    }
-    catch (VendorUnavailableException ex)
+    var result = await vendor.Export(message.InvoiceId, context.CancellationToken);
+
+    if (result.VendorUnavailable)
     {
         var options = new SendOptions();
-        options.DelayDeliveryWith(ex.RetryAfter ?? TimeSpan.FromMinutes(10));
+        options.DelayDeliveryWith(result.RetryAfter ?? TimeSpan.FromMinutes(10));
         options.RouteToThisEndpoint();
         await context.Send(message, options);
     }
 }
 ```
 
-When the integration fails, the handler sends the message back to the same endpoint, [delayed](https://docs.particular.net/samples/delayed-delivery/#defer-message-handling) by the time the vendor suggested, or ten minutes if it didn't.
+When the vendor is unavailable, the handler sends the message back to the same endpoint, [delayed](https://docs.particular.net/samples/delayed-delivery/#defer-message-handling) by the time the vendor suggested, or ten minutes if it didn't. Exceptions stay for what's really unexpected, like a bug in our code or a response we can't parse, and those still go through recoverability.
+
+There is a trade-off. Nothing fails, so automatic rate limiting doesn't see the outage either: it counts consecutive failures. If the vendor is down and a thousand messages arrive, each one calls the vendor and gets deferred, and does it again every time it comes back. That's the same thousand pointless calls every ten minutes we had with the custom policy.
 
 The handler sees the message, so the delay can depend on what the message is about, too. However, from the endpoint's point of view, the message was handled successfully. Nothing failed, so nothing reaches operators. If the vendor is down for a week, the message bounces back and forth for a week, and nobody knows. That's precisely what the 24-hour rule on delayed retries is meant to prevent.
 
 ## Who's watching the vendor?
 
-Rate limiting and deferring both discover the outage by failing. That's fine, but it's also late: someone should know the vendor is down before the first message fails, and regardless of whether any message fails.
+Rate limiting and deferring both discover the outage by calling the vendor. That's fine, but it's also late: someone should know the vendor is down before the first export bounces, and regardless of whether any export is waiting.
 
 [Custom checks](https://docs.particular.net/monitoring/custom-checks/) are built for that. A custom check runs periodically in an endpoint and reports to ServiceControl, so the vendor status shows up in ServicePulse next to the rest of the system. The Particular docs have a [sample that monitors a third-party system](https://docs.particular.net/samples/servicecontrol/monitoring3rdparty/), which boils down to the following:
 
@@ -156,11 +158,11 @@ class VendorMonitor(IVendorClient vendor)
 }
 ```
 
-A custom check doesn't change how messages are processed. It gives operators visibility, which is what catching and deferring takes away. Deferring and a custom check together are a reasonable combination: messages wait, and people know why they're waiting.
+A custom check doesn't change how messages are processed. It gives operators visibility, which is what deferring takes away. Deferring and a custom check together are a reasonable combination: messages wait, and people know why they're waiting.
 
 ## What if the business cares?
 
-All the options so far treat every message the same way. They know the exception, or at most the message. They don't know what the delay means for the business.
+All the options so far treat every message the same way. They know the exception, or at most the message and the vendor's response. They don't know what the delay means for the business.
 
 Let's say the messages export invoices to the accounting system. An invoice that reaches accounting two hours late is fine. An invoice that misses the month-end closing is not fine, and someone in finance needs to know. That's a business rule, and business rules over time are what sagas are for.
 
@@ -228,7 +230,7 @@ The options, from the least to the most design:
 - **Stretch the retries**, knowing the default policy gives up after 24 hours without a retry, on purpose.
 - **A custom recoverability policy** that only knows the exception.
 - **Automatic rate limiting**, in an endpoint dedicated to the integration.
-- **Catching and deferring**, which knows the message but hides the failure.
+- **Deferring in the handler**, which knows the message and the vendor's response, but hides the outage.
 - **A custom check**, which doesn't fix anything but tells people what's going on.
 - **A saga**, which knows the business case and decides what the delay means.
 
