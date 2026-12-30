@@ -10,7 +10,7 @@ id: 'home'
     {% if first.header_image %}
     <picture>
       <source srcset="{{ first.header_image | replace: '.jpg', '.webp' | replace: '.png', '.webp' | prepend: site.baseurl }}" type="image/webp">
-      <img class="img-fluid card-img-top" width="1200" height="630" alt="{{ first.title }} header image"
+      <img class="img-fluid card-img-top" width="1200" height="630" fetchpriority="high" alt="{{ first.title }} header image"
         src="{{ first.header_image | prepend: site.baseurl }}" />
     </picture>
     {% endif %}
