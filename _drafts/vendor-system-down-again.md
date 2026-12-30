@@ -15,8 +15,6 @@ tags:
 - architecture
 ---
 
-<!-- TODO: a personal hook to open the post, if you have one: a real vendor outage you dealt with. Otherwise the scenario below works as the opening. -->
-
 Let's imagine that our custom-built system needs to integrate with another one. That second one is outside of our control: a vendor provides it. It offers standard features, such as accounting-related activities and tasks.
 
 The vendor system is offline from time to time, for different reasons. For example, it's down for maintenance every once in a while. That would be no big deal if it weren't for the integration services we built, which start failing every time. The team decides to rewrite the integration using messages, assuming that messages will pile up in the integration endpoint input queue while the vendor system is down.
