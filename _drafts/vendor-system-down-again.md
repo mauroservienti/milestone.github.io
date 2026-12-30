@@ -182,7 +182,7 @@ class VendorMonitor(IVendorClient vendor)
 }
 ```
 
-A custom check doesn't change how messages are processed. It gives operators visibility, which is what deferring takes away. Deferring and a custom check together are a reasonable combination: messages wait, and people know why they're waiting.
+A custom check doesn't change how messages are processed. It gives operators visibility. The deferral metric tells them messages are waiting; the custom check tells them why. Deferring, the metric, and a custom check together are a reasonable combination.
 
 ## What if the business cares?
 
