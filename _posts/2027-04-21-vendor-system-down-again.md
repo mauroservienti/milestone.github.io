@@ -182,9 +182,42 @@ class VendorMonitor(IVendorClient vendor)
 }
 ```
 
-A custom check doesn't change how messages are processed. It gives operators visibility. The deferral metric tells them messages are waiting; the custom check tells them why. Deferring, the metric, and a custom check together are a reasonable combination.
+A custom check doesn't, by itself, change how messages are processed. It gives operators visibility. The deferral metric tells them messages are waiting; the custom check tells them why. Deferring, the metric, and a custom check together are a reasonable combination.
 
 As a bonus, ServiceControl publishes an event every time a custom check changes status, `CustomCheckFailed` and `CustomCheckSucceeded`. [Hikyaku](https://milestone.topics.it/2027/01/14/hikyaku.html) forwards those events to Zapier or any webhook, so "the accounting vendor is not responding" reaches people in their chat or on their phone, and "it's back" follows when it recovers. No one has to keep ServicePulse open to find out.
+
+People aren't the only possible subscribers, though. Nothing prevents the integration endpoint from [subscribing to the same ServiceControl events](https://docs.particular.net/servicecontrol/contracts) and knowing what the custom check knows:
+
+```csharp
+class VendorStatusHandler(VendorStatus vendorStatus) :
+    IHandleMessages<CustomCheckFailed>,
+    IHandleMessages<CustomCheckSucceeded>
+{
+    public Task Handle(CustomCheckFailed message, IMessageHandlerContext context)
+    {
+        if (message.CustomCheckId == "Accounting vendor")
+        {
+            vendorStatus.MarkDown(message.FailedAt);
+        }
+        return Task.CompletedTask;
+    }
+
+    public Task Handle(CustomCheckSucceeded message, IMessageHandlerContext context)
+    {
+        if (message.CustomCheckId == "Accounting vendor")
+        {
+            vendorStatus.MarkUp(message.SucceededAt);
+        }
+        return Task.CompletedTask;
+    }
+}
+```
+
+With that, the deferring handler can check `vendorStatus` first, and defer without calling the vendor while it's known to be down. The thousand pointless calls go away. The timestamps are there because ServiceControl can send the same events more than once, so an old event shouldn't override a newer status.
+
+> If the custom check runs in the integration endpoint itself, it can share the status directly, no events needed. The events are useful when the check runs elsewhere, for example, in a dedicated monitoring endpoint, as in the Particular sample.
+
+Treat it as a hint, not as the truth. The status lives in memory, ServiceControl publishes the events in batches, and if the integration endpoint is scaled out, only one of its instances receives each event. When in doubt, call the vendor: deferring, or rate limiting, still handles the failure.
 
 ## What if the business cares?
 
