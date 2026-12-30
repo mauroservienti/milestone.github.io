@@ -184,6 +184,8 @@ class VendorMonitor(IVendorClient vendor)
 
 A custom check doesn't change how messages are processed. It gives operators visibility. The deferral metric tells them messages are waiting; the custom check tells them why. Deferring, the metric, and a custom check together are a reasonable combination.
 
+As a bonus, ServiceControl publishes an event every time a custom check changes status, `CustomCheckFailed` and `CustomCheckSucceeded`. [Hikyaku](https://milestone.topics.it/2027/01/14/hikyaku.html) forwards those events to Zapier or any webhook, so "the accounting vendor is not responding" reaches people in their chat or on their phone, and "it's back" follows when it recovers. No one has to keep ServicePulse open to find out.
+
 ## What if the business cares?
 
 All the options so far treat every message the same way. They know the exception, or at most the message and the vendor's response. They don't know what the delay means for the business.
