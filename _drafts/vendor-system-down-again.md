@@ -258,5 +258,4 @@ There is no silver bullet. Pick the least design that handles the outage you act
 
 ---
 
-<!-- TODO: header image (1280x720) and Unsplash credit -->
-Photo by <a href="AUTHOR_URL">Author</a> on <a href="PHOTO_URL">Unsplash</a>
+Photo by <a href="https://unsplash.com/@glencarrie?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Glen Carrie</a> on <a href="https://unsplash.com/photos/a-black-and-white-photo-of-a-coffee-mug-V1Z65wFbQAo?utm_source=unsplash&amp;utm_medium=referral&amp;utm_content=creditCopyText">Unsplash</a>
