@@ -94,6 +94,7 @@ What we'd like is for the endpoint to notice the outage and stop processing mess
 However, NServiceBus has something very close: [automatic rate limiting](https://docs.particular.net/nservicebus/recoverability/#automatic-rate-limiting). It's a built-in [circuit breaker](https://en.wikipedia.org/wiki/Circuit_breaker). We configure it like the following:
 
 ```csharp
+// notifier: whatever alerts the team, for example, email or chat
 endpointConfiguration.Recoverability().OnConsecutiveFailures(10,
     new RateLimitSettings(
         timeToWaitBetweenThrottledAttempts: TimeSpan.FromMinutes(1),
