@@ -31,10 +31,19 @@ $grey-color-dark:  darken($grey-color, 25%);
   --site-background-color: #fdfdfd;
   --site-brand-color: #2a7ae2;
   --site-grey-color: #595959;
-  --site-grey-color-light: #767676;
+  --site-grey-color-light: #707070;
   --site-grey-color-dark: #{darken(#828282, 25%)};
   --site-code-background: #eef;
   --site-code-border: #{lighten(#828282, 25%)};
+}
+
+// Bootstrap's default link blue is just below the 4.5:1 contrast ratio on the
+// light background: use a darker shade, light theme only.
+[data-bs-theme="light"] {
+  --bs-link-color: #0b5ed7;
+  --bs-link-color-rgb: 11, 94, 215;
+  --bs-link-hover-color: #084298;
+  --bs-link-hover-color-rgb: 8, 66, 152;
 }
 
 [data-bs-theme="dark"] {
