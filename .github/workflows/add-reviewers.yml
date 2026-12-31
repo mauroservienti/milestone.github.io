@@ -3,7 +3,7 @@ name: Add PR Reviewers
 on:
   push:
     branches:
-      - master
+      - main
     paths:
       - '_posts/**'
 
