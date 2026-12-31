@@ -106,7 +106,7 @@ After ten consecutive failures, the endpoint switches to processing one message 
 
 Instead of a thousand pointless calls, the endpoint makes one a minute. Messages pile up in the input queue, which was the original assumption, and stay out of the error queue.
 
-> In an earlier version of this article, I suggested building a watchdog: something that monitors the vendor and stops the endpoint while the vendor is down. Rate limiting does the same job without the moving parts.
+You might be tempted to build a watchdog instead: something that monitors the vendor and stops the endpoint while the vendor is down. Rate limiting does the same job without the moving parts.
 
 Rate limiting comes with a hard requirement, the same one pausing would have: it affects the entire endpoint. If the endpoint handles ten message types and only one talks to the vendor, a vendor outage slows down all ten.
 
