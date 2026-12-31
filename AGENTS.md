@@ -1,6 +1,6 @@
 # Working on this repository
 
-This is the source of [milestone.topics.it](https://milestone.topics.it), a Jekyll blog hosted on GitHub Pages from `master`. For the site structure, layouts, collections, and front matter of events, talks, and tags, see [docs/REPOSITORY_CONTEXT.md](docs/REPOSITORY_CONTEXT.md).
+This is the source of [milestone.topics.it](https://milestone.topics.it), a Jekyll blog hosted on GitHub Pages from `main`. For the site structure, layouts, collections, and front matter of events, talks, and tags, see [docs/REPOSITORY_CONTEXT.md](docs/REPOSITORY_CONTEXT.md).
 
 ## Drafts and posts
 
@@ -36,7 +36,7 @@ This is the source of [milestone.topics.it](https://milestone.topics.it), a Jeky
 
 - GitHub Pages builds with `future: false`, so a future-dated post merged early isn't published by the merge itself.
 - The Publish scheduled posts workflow runs daily (00:15 UTC, often delayed to the early morning) and requests a Pages build when a post is dated today. Merging early is fine: the post goes live on its date.
-- For an immediate rebuild, push to `master` or run `gh api -X POST repos/mauroservienti/milestone.github.io/pages/builds`.
+- For an immediate rebuild, push to `main` or run `gh api -X POST repos/mauroservienti/milestone.github.io/pages/builds`.
 
 ## Links
 
