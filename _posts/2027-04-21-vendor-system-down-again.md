@@ -137,11 +137,13 @@ async Task Handle(ExportInvoice message, IMessageHandlerContext context)
 
 When the vendor is unavailable, the handler sends the message back to the same endpoint, [delayed](https://docs.particular.net/samples/delayed-delivery/#defer-message-handling) by the time the vendor suggested, or ten minutes if it didn't. Exceptions stay for what's really unexpected, like a bug in our code or a response we can't parse, and those still go through recoverability.
 
-There is a trade-off. Nothing fails, so automatic rate limiting doesn't see the outage either: it counts consecutive failures. If the vendor is down and a thousand messages arrive, each one calls the vendor and gets deferred, and does it again every time it comes back. That's the same thousand pointless calls every ten minutes we had with the custom policy.
+The handler sees the message, so the delay can depend on what the message is about, too. That flexibility comes with two trade-offs.
 
-The handler sees the message, so the delay can depend on what the message is about, too. However, from the endpoint's point of view, the message was handled successfully. Nothing failed, so nothing reaches operators. If the vendor is down for a week, the message bounces back and forth for a week, and nobody knows. That's precisely what the 24-hour rule on delayed retries is meant to prevent.
+First, rate limiting can't help anymore: it counts consecutive failures, and nothing fails. If the vendor is down and a thousand messages arrive, each one calls the vendor, gets deferred, and does it again every time it comes back. That's the same thousand pointless calls every ten minutes we had with the custom policy.
 
-That's what the `metrics.ExportDeferred()` call in the handler is for. NServiceBus [emits OpenTelemetry traces and metrics](https://docs.particular.net/nservicebus/operations/opentelemetry), but as far as it's concerned, every deferred export is a success. A custom metric makes the deferrals visible:
+Second, nothing reaches operators. From the endpoint's point of view, every deferred message was handled successfully. If the vendor is down for a week, the message bounces back and forth for a week, and nobody knows. That's precisely what the 24-hour rule on delayed retries is meant to prevent.
+
+The `metrics.ExportDeferred()` call in the handler deals with the second one. NServiceBus [emits OpenTelemetry traces and metrics](https://docs.particular.net/nservicebus/operations/opentelemetry), but as far as it's concerned, every deferred export is a success. A custom metric makes the deferrals visible:
 
 ```csharp
 sealed class VendorExportMetrics
