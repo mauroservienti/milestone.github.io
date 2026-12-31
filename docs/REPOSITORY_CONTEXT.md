@@ -23,7 +23,7 @@ This is a personal blog for **Mauro Servienti**, a software professional and pub
 | Layout Engine | Masonry | 4.2.2 (for card grids) |
 | Markdown | kramdown | Default parser |
 | Syntax Highlighting | Rouge | Jekyll built-in |
-| Hosting | GitHub Pages | master branch |
+| Hosting | GitHub Pages | main branch |
 | Domain | Custom | milestone.topics.it |
 
 **Plugins:**
