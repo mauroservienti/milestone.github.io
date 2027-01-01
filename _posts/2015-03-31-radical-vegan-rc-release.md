@@ -3,6 +3,7 @@ layout: post
 title: "Radical Vegan (RC) Release"
 date: '2015-03-31T11:09:00.000+01:00'
 author: Mauro Servienti
+announcement: true
 tags:
 - radical
 blogger_orig_url: http://milestone.topics.it/2015/03/radical-vegan-rc-release.html

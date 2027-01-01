@@ -1,6 +1,7 @@
 ---
 layout: post
 header_image: /img/posts/please-welcome-attribute-routing-to-servicecomposer/header.jpg
+announcement: true
 title: "Please welcome Attribute Routing to ServiceComposer"
 author: Mauro Servienti
 synopsis: "Attribute routing is a great MVC feature. However, endpoint routing is the game-changer. Library authors can plug in custom route handling and benefit from all the attribute routing goodies. It's easier than ever."

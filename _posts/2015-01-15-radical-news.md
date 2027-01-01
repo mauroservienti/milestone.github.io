@@ -3,6 +3,7 @@ layout: post
 title: Radical news
 date: '2015-01-15T11:13:00.000+01:00'
 author: Mauro Servienti
+announcement: true
 tags:
 - radical
 modified_time: '2015-01-15T11:13:00.085+01:00'

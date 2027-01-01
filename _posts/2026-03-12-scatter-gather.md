@@ -4,6 +4,7 @@ title: "ServiceComposer 5.1 scatter/gather support"
 author: Mauro Servienti
 synopsis: "Scatter/gather represents a subset of the ViewModel Composition problem space: all the downstream endpoints return the same type of data with the same schema. It was a natural addition to ServiceComposer."
 header_image: /img/posts/scatter-gather/header.jpg
+announcement: true
 tags:
 - soa
 - viewmodel-composition
