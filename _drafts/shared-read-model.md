@@ -82,11 +82,13 @@ Let's go back to the JavaScript front end. It reads the product document and bin
 
 Is that unavoidable? Partially.
 
-A page that shows data from three services is coupled to three services. There's no way around it: the page needs the data. ViewModel Composition doesn't remove that coupling either. What it does is make it explicit and give it an owner. With composition, the Sales handler decides what it adds to the view model, and the Sales team can change it without asking anyone.
+A page that shows data from three services is coupled to three services. There's no way around it: the page needs the data. ViewModel Composition doesn't remove that coupling either. What it does is make it explicit and give it an owner: the Sales handler decides what it adds to the view model.
 
-With a shared document, the front end is coupled to a storage schema instead. We've moved the composition problem from the request pipeline to the storage layer, and we lost the owner along the way. Changing how the price is displayed now means changing the Sales writer, the shared schema, and the front end, and hoping nothing else reads that field.
+That alone isn't freedom, though. If the front end binds `price` and Sales renames it, the page breaks, composed or not. In ["The Price of Freedom"](https://milestone.topics.it/2019/06/13/the-price-of-freedom.html), I called that approach Branding: a UI that defines the contract every service must respect. Sales can change how the price is displayed without asking anyone only if it also owns the UI fragment that displays it. That's full vertical ownership, and it comes with its own costs, like keeping the page visually coherent.
 
-So, coupling the UI to data from many services is unavoidable. Coupling it to a shape nobody owns isn't.
+With a shared document, the front end is coupled to a storage schema instead. We've moved the composition problem from the request pipeline to the storage layer, and we lost the owner along the way. Changing how the price is displayed now means changing the Sales writer, the shared schema, and the front end, and hoping nothing else reads that field. Even a UI fragment owned by Sales wouldn't help much: the data it displays lives in a document Sales doesn't own.
+
+So, coupling the UI to data from many services is unavoidable. How much each service can change on its own depends on how much of the vertical slice it owns, and a shape nobody owns caps it.
 
 ## And the data that can't be stored?
 
