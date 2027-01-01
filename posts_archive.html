@@ -52,6 +52,7 @@ permalink: /archive/posts/
       {% endif %}
           <li>
             <a class="muted-link" href="{{ post.url | prepend: site.baseurl }}">{{ post.title }}</a>
+            {% include announcement-badge.html post=post %}
           </li>
       {% if forloop.last %}
         </ul>

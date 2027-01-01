@@ -185,3 +185,42 @@
         padding: 0.15rem 0;
     }
 }
+// Marks posts with `announcement: true` on the home page, the post, and the archives
+.announcement-badge {
+    background-color: var(--site-announcement-bg);
+    color: var(--site-announcement-color);
+    font-weight: 600;
+    margin-right: 0.5em;
+    vertical-align: text-bottom;
+}
+
+.timeline-post-list .announcement-badge {
+    margin-left: 0.5em;
+    margin-right: 0;
+}
+
+// Home page cards: a diagonal ribbon across the top-right corner.
+// Its center sits 38px from the corner on both axes: top = 38 - height / 2, right = 38 - width / 2.
+.announcement-card {
+    overflow: hidden;
+}
+
+.announcement-ribbon {
+    position: absolute;
+    top: 29px;
+    right: -37px;
+    z-index: 1;
+    width: 150px;
+    height: 18px;
+    line-height: 18px;
+    transform: rotate(45deg);
+    background-color: var(--site-announcement-bg);
+    color: var(--site-announcement-color);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-align: center;
+    text-transform: uppercase;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+}
