@@ -2,6 +2,7 @@
 layout: post
 title: "Radical Democracy (RTW) Release"
 author: Mauro Servienti
+announcement: true
 related:
 - 2015-01-15-radical-news.md
 - 2015-03-31-radical-vegan-rc-release.md
