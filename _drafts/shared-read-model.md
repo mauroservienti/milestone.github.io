@@ -70,6 +70,8 @@ Look closely at the search design, and you'll notice that services don't write i
 
 Registry can wipe and rebuild `registry.hotels` without asking anyone. Sales can change the shape of `sales.nightly_rates` and its own search providers together, in one deployment. The only thing shared is the hotel ID and a small, technical contract: where providers plug in.
 
+What about the other two questions? Nobody creates a shared row, because there isn't one. Each service inserts its own rows whenever it wants, in any order. If Sales writes rates for a hotel Registry hasn't published yet, nothing breaks: the search starts from Registry's hotels, so those rates sit unused until the hotel shows up. And since no two services ever write the same row, there are no concurrent writes to sort out.
+
 > There's one more difference. The search store exists to find IDs: filtering, sorting, paging. Displaying the results is still ViewModel Composition's job. The search tables contain only what's needed to find things, nothing more, nothing less.
 
 So, the fair comparison isn't "shared read model vs. search." It's "one document with many writers" vs. "one store with many owners." The storage is shared; the data isn't. That's the trick, and it's also the answer to the first half of Alisher's question: services can write to a shared store, as long as each of them writes to something it owns.
