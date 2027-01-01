@@ -4,6 +4,7 @@ title: "ServiceComposer 6.0: feeling at home, without the surprises"
 author: Mauro Servienti
 synopsis: "6.0 makes composition over controllers a first-class citizen, gives conventions and filters a view of the components behind each route, and trades a few surprising behaviors for safer defaults."
 header_image: /img/posts/servicecomposer-6/header.jpg
+announcement: true
 related:
 - 2025-01-08-all-new-goodies-in-servicecomposer.md
 - 2025-04-23-contract-less-handlers.md
