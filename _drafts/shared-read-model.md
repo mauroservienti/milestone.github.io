@@ -123,8 +123,6 @@ Services writing their own fields into a shared document share a schema, its mig
 
 Alisher, sorry for the delay. Better late than never ;-)
 
-<!-- TODO: after publishing, reply in the Disqus thread on "Read models: a knot to untie" (comment 6190465437) with a link to this post. -->
-
 ---
 
 <!-- TODO: header image and Unsplash credit -->
