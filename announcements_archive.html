@@ -1,0 +1,14 @@
+---
+layout: page
+title: Announcements Archive
+permalink: /archive/announcements/
+---
+
+<div class="posts-archive">
+
+  <h2 class="page-heading">Announcements Archive</h2>
+
+  {% assign announcements = site.posts | where: "announcement", true %}
+  {% include posts-timeline.html posts=announcements hide_badges=true %}
+
+</div>
