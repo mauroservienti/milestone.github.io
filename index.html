@@ -5,8 +5,9 @@ id: 'home'
 
 <div class="home">
 
-  <div class="card mb-3">
-    {% assign first = site.posts[0] %}
+  {% assign first = site.posts[0] %}
+  <div class="card mb-3{% if first.announcement %} announcement-card{% endif %}">
+    {% include announcement-ribbon.html post=first %}
     {% if first.header_image %}
     <picture>
       <source srcset="{{ first.header_image | replace: '.jpg', '.webp' | replace: '.png', '.webp' | prepend: site.baseurl }}" type="image/webp">
@@ -16,7 +17,6 @@ id: 'home'
     {% endif %}
     <div class="card-body">
       <p class="card-text first-post-details">
-        {% include announcement-badge.html post=first %}
         <small class="first-post-date">
               {{ first.date | date_to_rfc822 | date: "%B %-d, %Y" }}
           
@@ -92,10 +92,10 @@ id: 'home'
   <div class="row" data-masonry='{"percentPosition": true}'>
     {% for post in site.posts limit:18 offset:1 %}
     <div class="col-sm-6 col-lg-4 mb-4">
-      <div class="card">
+      <div class="card{% if post.announcement %} announcement-card{% endif %}">
+        {% include announcement-ribbon.html post=post %}
         <div class="card-header">
            <div class="post-details">
-              {% include announcement-badge.html post=post %}
               <span class="post-date">
                 {{ post.date | date_to_rfc822 | date: "%B %-d, %Y" }}
               </span>
