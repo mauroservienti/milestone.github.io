@@ -35,6 +35,8 @@ $grey-color-dark:  darken($grey-color, 25%);
   --site-grey-color-dark: #{darken(#828282, 25%)};
   --site-code-background: #eef;
   --site-code-border: #{lighten(#828282, 25%)};
+  --site-announcement-bg: #0b5ed7;
+  --site-announcement-color: #fff;
 }
 
 // Bootstrap's default link blue is just below the 4.5:1 contrast ratio on the
@@ -56,6 +58,8 @@ $grey-color-dark:  darken($grey-color, 25%);
   --site-grey-color-dark: #c0c0c0;
   --site-code-background: #2d2d2d;
   --site-code-border: #4a4a4a;
+  --site-announcement-bg: #6ea8fe;
+  --site-announcement-color: #111;
 
   // Override navbar colors via CSS instead of JS class toggling to prevent flicker
   .navbar {

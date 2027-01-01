@@ -185,3 +185,16 @@
         padding: 0.15rem 0;
     }
 }
+// Marks posts with `announcement: true` on the home page, the post, and the archives
+.announcement-badge {
+    background-color: var(--site-announcement-bg);
+    color: var(--site-announcement-color);
+    font-weight: 600;
+    margin-right: 0.5em;
+    vertical-align: text-bottom;
+}
+
+.timeline-post-list .announcement-badge {
+    margin-left: 0.5em;
+    margin-right: 0;
+}
